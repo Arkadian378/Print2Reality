@@ -149,7 +149,7 @@ function App(){
         return <button key={tab} onClick={()=>setPage(tab)} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
       })}</nav>
       <div className="tools">
-        <span className="source"><i/>{replay?'Demo replay':'Simulated'}</span>
+        <span className="source"><i/>{replay?'Demo replay':'Simulated data'}</span>
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>
     </div></header>
@@ -208,12 +208,13 @@ function App(){
           </div>
         </div>)}
       </section>}
-      <footer><span><Activity/>RollLab demo · v0.1</span><span><CircleDot/>Local simulation</span></footer>
+      <footer><span><Activity/>RollLab demo · v0.2</span><span><CircleDot/>Local simulation</span></footer>
     </main>
     {notice&&<div role="status" className="toast"><Check/>{notice}</div>}
     <dialog ref={dialog} onClose={()=>setHelp(false)}>
       <div className="row"><h2><Crosshair/>About RollLab</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></div>
-      <p>All values come from a simplified ball and beam demo. No hardware is connected. The preview starts with 12 seconds of simulated history.</p>
+      <p>Telemetry and controls use a simulated ball and beam, starting with 12 seconds of history. Camera and Split show a second virtual angle until you connect a webcam.</p>
+      <p>Live video stays in this tab. The camera stays on when switching views within the workbench. Stop it with Stop webcam, leave the workbench or hide the tab. Pause, replay and export affect simulation data only.</p>
       <p>PID uses feedback control. PPO and SAC are illustrative feedback profiles with no trained weights. Manual mode sets the requested tilt. Positive angles roll the ball to the right.</p>
       <p>Apply impulse adds a 240 mm/s kick toward the centre. Select a telemetry row to plot that signal. Reward is a demo score based on tracking error and tilt.</p>
       <p>Restart clears the current buffer. Save run stores the last 10 minutes in this browser. Export a CSV for a separate copy.</p>

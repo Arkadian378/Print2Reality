@@ -27,9 +27,10 @@ function walnut() {
   return map
 }
 
-export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
+export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | null) {
+  const bench=readout===null
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,bench?1.25:1.8))
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.05
   renderer.shadowMap.enabled=true
@@ -45,6 +46,7 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
 
   const camera=new T.PerspectiveCamera(26,1,.1,95)
   const controls=new OrbitControls(camera,canvas)
+  controls.enabled=!bench
   controls.enablePan=false
   controls.minPolarAngle=.16
   controls.maxPolarAngle=Math.PI/2-.015
@@ -52,7 +54,8 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
   controls.zoomToCursor=false
   let distance=0
   function home(){
-    camera.position.copy(controls.target).add(new T.Vector3(4.9,5.25,12.7).setLength(distance))
+    const offset=bench?new T.Vector3(-3.2,9.3,12):new T.Vector3(4.9,5.25,12.7)
+    camera.position.copy(controls.target).add(offset.setLength(distance))
     controls.update()
   }
   function fit(){
@@ -62,7 +65,7 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
     camera.updateProjectionMatrix()
     renderer.setSize(w,h,false)
     const previous=distance
-    distance=Math.max(11.9,26.8/camera.aspect)
+    distance=bench?Math.max(14.8,27/camera.aspect):Math.max(12.5,26.8/camera.aspect)
     controls.minDistance=distance*.47
     controls.maxDistance=distance*2
     if(!previous) home()
@@ -70,13 +73,13 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
     controls.update()
     draw()
   }
-  const key=new T.DirectionalLight(0xffe6c1,2.4)
+  const key=new T.DirectionalLight(bench?0xe9f3ff:0xffe6c1,bench?2.8:2.1)
   key.position.set(-4,8,4)
   key.castShadow=true
   key.shadow.mapSize.set(1024,1024)
   Object.assign(key.shadow.camera,{left:-7,right:7,bottom:-7,top:7,near:.5,far:25})
   key.shadow.normalBias=.012
-  const rim=new T.DirectionalLight(0xffbf73,2.1)
+  const rim=new T.DirectionalLight(bench?0xb7d2f3:0xffbf73,1.85)
   rim.position.set(1,4,-6)
   scene.add(key,rim,new T.HemisphereLight(0xffe7ce,0x645046,.42))
 
@@ -141,13 +144,28 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
     const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
     mesh(scene,new T.TubeGeometry(path,45,.027,8),metal(color,.2,.44),0,0,0)
   }
-  const shadow=mesh(scene,new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.53}),0,.01,0)
+  const surface=bench?new T.MeshStandardMaterial({color:0x263936,roughness:.89})
+    :new T.ShadowMaterial({opacity:.57})
+  const shadow=mesh(scene,new T.PlaneGeometry(100,100),surface,0,.01,0)
   shadow.rotation.x=-Math.PI/2
   shadow.castShadow=false
-  const grid=new T.GridHelper(54,90,0xac8146,0x9a784e)
+  const grid=new T.GridHelper(54,90,bench?0x77968b:0xac8146,bench?0x77968b:0x9a784e)
+  grid.position.y=.015
   grid.material.transparent=true
-  grid.material.opacity=.19
+  grid.material.opacity=bench?.26:.13
   scene.add(grid)
+  if(bench){
+    // Registration marks and a graduated edge on the mock bench mat.
+    const ink=metal(0x9ea797,0,.95)
+    for(const x of [-5.4,5.4])for(const z of [-1.8,1.8]){
+      box(scene,ink,.25,.005,.022,x,.019,z,0)
+      box(scene,ink,.022,.005,.25,x,.019,z,0)
+    }
+    for(let i=-45;i<=45;i++){
+      const length=i%5===0?.19:.09
+      box(scene,ink,.012,.005,length,i*.12,.02,2.4-length/2,0)
+    }
+  }
   scene.fog=new T.FogExp2(0x15120e,.014)
   // Layered base with vibration isolators and inlaid face plate.
   for(const x of [-3.92,3.92]) for(const z of [-.79,.79]){
@@ -254,6 +272,7 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
   bolt(beam,3.2,0,.777,.078)
   const sphere=mesh(beam,new T.SphereGeometry(.373,64,40),gold,0,.717,0)
   const target=new T.Group()
+  target.visible=!bench
   beam.add(target)
   const ring=mesh(target,new T.TorusGeometry(.396,.021,12,60),glow,0,.409,0)
   ring.rotation.x=Math.PI/2
@@ -269,7 +288,7 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
   const projected=new T.Vector3()
   function draw(){
     renderer.render(scene,camera)
-    if(!readout.hidden){
+    if(readout && !readout.hidden){
       sphere.getWorldPosition(projected).project(camera)
       const x=(1+projected.x)*50,y=(1-projected.y)*50
       readout.style.left=x+'%'
@@ -298,7 +317,7 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement) {
   const observer=new ResizeObserver(fit)
   observer.observe(canvas)
   fit()
-  return {show,home,dispose(){
+  return {show,home,fit,draw,dispose(){
     observer.disconnect()
     controls.dispose()
     scene.traverse(o=>{

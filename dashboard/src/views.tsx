@@ -1,5 +1,7 @@
-import {useEffect, useRef, useState} from 'react'
-import {Box, Maximize, Minimize, Scan, Activity, Radio, Orbit, ScanLine} from 'lucide-react'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useWebcam} from './webcam'
+import {capture,scan} from './scan'
+import {Box, Maximize, Minimize, Scan, Activity, Radio, Orbit, ScanLine, Video, VideoOff, Columns2, X} from 'lucide-react'
 import {createScene} from './scene'
 import {hz, type Sample} from './model'
 
@@ -36,50 +38,144 @@ function Schematic({s}:{s:Sample}) {
   </svg>
 }
 
+const modes=['Simulation','Camera','Split'] as const
+const viewIcons=[Box,Video,Columns2]
+type Mode=typeof modes[number]
+type Scene=ReturnType<typeof createScene>
+
 export function Twin({s}:{s:Sample}) {
   const ref=useRef<HTMLCanvasElement>(null)
   const marker=useRef<HTMLDivElement>(null)
+  const bench=useRef<HTMLCanvasElement>(null)
+  const stage=useRef<HTMLDivElement>(null)
+  const layer=useRef<HTMLDivElement>(null)
+  const scene=useRef<Scene|null>(null)
+  const preview=useRef<Scene|null>(null)
+  const previous=useRef<ReturnType<typeof capture>|null>(null)
+  const cancel=useRef<(()=>void)|null>(null)
   const [detail,setDetail]=useState(false)
-  const scene=useRef<ReturnType<typeof createScene>|null>(null)
   const [flat,setFlat]=useState(false)
   const [failed,setFailed]=useState(false)
+  const [benchFailed,setBenchFailed]=useState(false)
   const [big,setBig]=useState(false)
-  useEffect(()=>{
+  const [mode,setMode]=useState<Mode>('Simulation')
+  const camera=useWebcam()
+  const [presented,setPresented]=useState(false)
+  const live=camera.state==='live' && presented
+  const pending=camera.state==='requesting'
+  const showModel=mode!=='Camera'
+  const showCamera=mode!=='Simulation'
+
+  function prepareScan(){
+    cancel.current?.()
+    previous.current=null
+    if(!document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      // Redraw immediately before copying the non-persistent WebGL buffers.
+      if(showModel && !flat)scene.current?.draw()
+      if(showCamera && !live)preview.current?.draw()
+      previous.current=capture(stage.current!)
+    }
+  }
+  function change(next:Mode){
+    if(mode===next)return
+    prepareScan()
+    setMode(next)
+  }
+  useLayoutEffect(()=>{
     try {scene.current=createScene(ref.current!,marker.current!)}
-    catch(e){console.warn('3D unavailable',e); setFailed(true);setFlat(true)}
-    return ()=>{scene.current?.dispose();scene.current=null}
+    catch(e){console.warn('3D unavailable',e);setFailed(true);setFlat(true)}
+    return ()=>{
+      cancel.current?.()
+      scene.current?.dispose()
+      preview.current?.dispose()
+      scene.current=preview.current=null
+    }
   },[])
-  useEffect(()=>{if(!flat)scene.current?.show(s)},[s,flat,detail])
+  useLayoutEffect(()=>{
+    if(showCamera && !live && !preview.current && !benchFailed && !failed){
+      try {preview.current=createScene(bench.current!,null)}
+      catch {setBenchFailed(true)}
+    }
+    if(showModel && !flat)scene.current?.fit()
+    if(showCamera && !live)preview.current?.fit()
+  },[showCamera,showModel,flat,live,benchFailed,failed,big])
+  useLayoutEffect(()=>{
+    if(showModel && !flat)scene.current?.show(s)
+    if(showCamera && !live)preview.current?.show(s)
+    if(previous.current){
+      cancel.current=scan(layer.current!,previous.current,capture(stage.current!))
+      previous.current=null
+    }
+  },[s,flat,detail,live,showModel,showCamera])
+  // Reveal the real image only when playback has actually begun. On stop,
+  // discard any captured frame immediately, even in a background tab.
+  useLayoutEffect(()=>{
+    if(camera.state==='live' && !presented){
+      if(showCamera)prepareScan()
+      setPresented(true)
+    }else if(camera.state!=='live' && presented){
+      cancel.current?.()
+      setPresented(false)
+    }
+  },[camera.state,presented,showCamera])
   useEffect(()=>{
     if(!big)return
     function key(e:KeyboardEvent){if(e.key==='Escape')setBig(false)}
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[big])
-  return <div className={'viewport'+(big?' expanded':'')}>
-    <canvas ref={ref} aria-label="Interactive 3D ball and beam, drag to orbit" style={{visibility:flat?'hidden':'visible'}}/>
-    <div ref={marker} className="marker" hidden={!detail||flat}>
-      <div><b>X</b> {s.position.toFixed(1)} mm<br/><b>V</b> {s.velocity.toFixed(1)} mm/s</div>
-    </div>
-    {flat&&<Schematic s={s}/>}
-    <div className="viewTop">
-      <h2><Box/>Digital twin</h2>
-      <div className="tools">
-        <div className="segment">
-          <button disabled={failed} aria-pressed={!flat} onClick={()=>setFlat(false)}>3D</button>
-          <button aria-pressed={flat} onClick={()=>setFlat(true)}>2D</button>
+  const stopButton=<button className="stopFeed" onClick={()=>camera.stop()}><VideoOff/>{pending?'Cancel':'Stop webcam'}</button>
+  return <div className={'viewport'+(big?' expanded':'')} data-mode={mode}>
+    <div className="stage" ref={stage}>
+      <div className="pane model" hidden={!showModel}>
+        <canvas ref={ref} aria-label="Interactive 3D ball and beam, drag to orbit" hidden={flat}/>
+        <div ref={marker} className="marker" hidden={!detail||flat}>
+          <div><b>X</b> {s.position.toFixed(1)} mm<br/><b>V</b> {s.velocity.toFixed(1)} mm/s</div>
         </div>
-        {!flat&&<>
-          <button className="square" title="Ball diagnostics" aria-label="Ball diagnostics" aria-pressed={detail} onClick={()=>setDetail(!detail)}><ScanLine/></button>
-          <button className="square" title="Reset camera" aria-label="Reset camera" onClick={()=>scene.current?.home()}><Scan/></button>
+        {flat&&<Schematic s={s}/>}
+        <div className="hud">
+          <div className="legend"><span>Ball</span><span>Target</span></div>
+          {mode==='Split'?<small>SIM</small>:flat?<small>{failed?'WebGL unavailable · ':''}Front elevation</small>:<small><Orbit/>Drag to orbit · Scroll to zoom</small>}
+        </div>
+      </div>
+      <div className="pane feed" hidden={!showCamera}>
+        <canvas ref={bench} aria-label="Simulated camera preview" hidden={!showCamera||live||failed||benchFailed}/>
+        {(failed||benchFailed)&&!live&&<Schematic s={s}/>}
+        <video ref={camera.video} muted playsInline hidden={!live} aria-label="Live webcam"/>
+        <div className="frameLines" aria-hidden="true"/>
+        <div className="cameraStrip">
+          <span className={live?'onAir':''}><i/>{live?'Live webcam':pending?'Connecting…':'Simulated feed'}</span>
+          {live && camera.devices.length>1&&<select value={camera.device} aria-label="Camera device" onChange={e=>camera.connect(e.target.value)}>
+            {camera.devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Camera '+(i+1)}</option>)}
+          </select>}
+          {live||pending?stopButton:<button onClick={()=>camera.connect()}><Video/>Connect webcam</button>}
+        </div>
+        {camera.error&&<div role="alert" className="feedError">{camera.error}<button aria-label="Dismiss" onClick={()=>camera.stop()}><X/></button></div>}
+      </div>
+      <div className="scanLayer" aria-hidden="true" ref={layer}/>
+    </div>
+    <div className="viewTop">
+      <div className="modes" role="group" aria-label="View source">
+        {modes.map((m,i)=>{
+          const Icon=viewIcons[i]
+          return <button key={m} title={m} aria-label={m} aria-pressed={mode===m} onClick={()=>change(m)}><Icon/><span>{m}</span></button>
+        })}
+      </div>
+      <div className="tools">
+        {showModel&&<>
+          <div className="segment">
+            <button disabled={failed} aria-pressed={!flat} onClick={()=>setFlat(false)}>3D</button>
+            <button aria-pressed={flat} onClick={()=>setFlat(true)}>2D</button>
+          </div>
+          {!flat&&<>
+            <button className="square" title="Ball diagnostics" aria-label="Ball diagnostics" aria-pressed={detail} onClick={()=>setDetail(!detail)}><ScanLine/></button>
+            <button className="square" title="Reset camera" aria-label="Reset camera" onClick={()=>scene.current?.home()}><Scan/></button>
+          </>}
         </>}
         <button className="square" title="Expand or restore view" aria-label="Expand or restore view" onClick={()=>setBig(!big)}>{big?<Minimize/>:<Maximize/>}</button>
       </div>
     </div>
-    <div className="hud">
-      <div className="legend"><span>Ball</span><span>Target</span></div>
-      {flat?<small>{failed?'WebGL unavailable · ':''}Front elevation</small>:<small><Orbit/>Drag to orbit · Scroll to zoom</small>}
-    </div>
+    {!showCamera && (pending||live)&&<div className="cameraActive">{stopButton}</div>}
   </div>
 }
 

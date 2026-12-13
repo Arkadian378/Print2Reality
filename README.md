@@ -4,7 +4,7 @@ A collection of 3D-printable robotics experiments, from mechanical design to lea
 
 | Project | System | Current state |
 | --- | --- | --- |
-| [01 · RollLab](projects/rolllab/) | Ball and beam | Interactive simulation prototype |
+| [01 · RollLab](projects/rolllab/) | Ball and beam | Interactive simulation and optional live webcam comparison |
 
 ## Run the workbench
 

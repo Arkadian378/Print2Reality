@@ -12,6 +12,14 @@ Use Node.js 20.15+ and npm from this directory. Run `npm ci` once for a fresh ch
 | `npm test` | Check repeatability, limits, PID response and CSV fields |
 | `npm run build` | Generate a static bundle in dist/ |
 
+## Compare the model with a camera
+
+Choose **Simulation** for the original orbitable view, **Camera** for a fixed view or **Split** for both. Narrow screens stack the two views. The default **Simulated feed** uses a second virtual camera pointed at the same model. The scan transition follows the system's reduced motion preference.
+
+In Camera or Split, choose **Connect webcam** and allow video access on localhost or HTTPS. Select a camera if several inputs are available. **Live webcam** identifies the actual device image. You can switch back and forth while connected. **Stop webcam**, leaving the workbench, or hiding the tab releases the device.
+
+The browser requests video only. Frames stay in memory for display and transitions. Saved runs and CSV files contain simulated telemetry only. Pause, speed and replay control the simulation independently of the live feed. There is no time alignment, ball tracking or real actuator control yet.
+
 ## Try a run
 
 1. Drag the 3D view to orbit. Zoom with the wheel. Toggle **Ball diagnostics** next to 2D for a readout attached to the ball. Choose 2D for a front elevation. The app falls back to this view if WebGL is unavailable.
@@ -28,4 +36,4 @@ Use Node.js 20.15+ and npm from this directory. Run `npm ci` once for a fresh ch
 - CSV includes source, time in seconds, position and target in mm, velocity and impulse in mm/s, commanded and applied angles in degrees, reward, controller and task. Reward is exp(−|tracking error|/75 − |angle|/30). It is a display metric for the preview.
 - A future hardware adapter will need timestamped, validated frames with measured units, an explicit source identifier, drop and latency handling, and independent device controls. The current source is synchronous. Chart lookup assumes 50 Hz samples. Use timestamp-based lookup or resample before displaying irregular streams. Keep measured, commanded and estimated quantities distinct.
 
-No hardware transport, policy inference, camera capture or training backend is included in this preview.
+The preview includes local webcam display. Robot transport, policy inference and training remain future work.
