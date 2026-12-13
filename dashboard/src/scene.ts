@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type {Sample} from './model'
+import {makeBlueprint} from './blueprint'
 
 // A procedural walnut veneer. Layered, warped fibres run along the chassis.
 function walnut() {
@@ -15,10 +16,10 @@ function walnut() {
   function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
   const noise=Array.from({length:1024},rand)
   for(let y=0;y<256;y++) for(let x=0;x<1024;x++){
-    const g=y+5*Math.sin(x*.009+y*.03)+3*Math.sin(x*.024+y*.11)+1.2*Math.sin(x*.055+y*.09)
-    const f=0.82+0.13*Math.sin(g*.27)+0.05*Math.cos(g*.92)+0.14*(rand()-.5)
-      +.22*(noise[Math.floor(2*g+1024)%1024]-.5)+.07*Math.sin(g*3.5)
-    pixels.data.set([129*f,65*f,32*f,255],(y*1024+x)*4)
+    const g=y+13*Math.sin(x*.006+y*.021)+4*Math.sin(x*.017+y*.063)+1.5*Math.sin(x*.037+y*.07)
+    const f=.8+.15*Math.sin(g*.22)+.04*Math.cos(g*.92)+.14*(rand()-.5)
+      +.26*(noise[Math.floor(2*g+1024)%1024]-.5)+.055*Math.sin(g*3.5)
+    pixels.data.set([113*f,55*f,27*f,255],(y*1024+x)*4)
   }
   ctx.putImageData(pixels,0,0)
   const map=new T.CanvasTexture(canvas)
@@ -84,9 +85,9 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | n
   scene.add(key,rim,new T.HemisphereLight(0xffe7ce,0x645046,.42))
 
   const metal=(color:number,metalness=.7,roughness=.29)=>new T.MeshStandardMaterial({color,metalness,roughness})
-  const brass=metal(0xe0a44c,.85,.27), dark=metal(0x282725,.68,.32), black=metal(0x121418,.42,.46)
-  const nickel=metal(0xc2bbb0,.9,.22),bronze=metal(0x8e5525),rubber=metal(0x191817,.05,.79)
-  const gold=metal(0xffae33,.83,.14)
+  const brass=metal(0xd7a35a,.91,.32), dark=metal(0x232425,.72,.39), black=metal(0x121418,.42,.46)
+  const nickel=metal(0xbab9b4,.91,.24),bronze=metal(0x8e5525),rubber=metal(0x191817,.05,.79)
+  const gold=metal(0xffad31,.92,.105)
   const map=walnut()
   const wood=new T.MeshStandardMaterial({map,roughness:.43,bumpMap:map,bumpScale:.001})
   const glow=new T.MeshBasicMaterial({color:0x64ffdf,toneMapped:false})
@@ -190,13 +191,23 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | n
   const plaque=document.createElement('canvas')
   plaque.width=1024;plaque.height=112
   const pen=plaque.getContext('2d')!
-  pen.fillStyle='#151412';pen.fillRect(0,0,1024,112)
-  pen.fillStyle='#ffce83';pen.font='bold 68px monospace';pen.textAlign='center'
-  pen.fillText('P2R   /   R O L L L A B   01',512,80,965)
+  const patina=pen.createLinearGradient(0,0,920,112)
+  patina.addColorStop(0,'#99652c')
+  patina.addColorStop(.52,'#f1ce8b')
+  patina.addColorStop(1,'#a57038')
+  pen.fillStyle=patina
+  pen.fillRect(0,0,1024,112)
+  pen.strokeStyle='#4c2b19'
+  pen.lineWidth=4
+  pen.strokeRect(12,9,1000,94)
+  pen.fillStyle='#24160b';pen.font='bold 72px monospace';pen.textAlign='center'
+  pen.fillText('ROLLLAB  /  01',512,82,783)
   const lettering=new T.CanvasTexture(plaque)
   lettering.colorSpace=T.SRGBColorSpace
-  box(scene,brass,2.56,.29,.04,-1.92,.51,1.15)
-  mesh(scene,new T.PlaneGeometry(2.49,.252),new T.MeshBasicMaterial({map:lettering}),-1.92,.51,1.172)
+  lettering.anisotropy=4
+  box(scene,bronze,2.27,.295,.04,-1.92,.51,1.15)
+  mesh(scene,new T.PlaneGeometry(2.23,.27),new T.MeshBasicMaterial({map:lettering,toneMapped:false}),-1.92,.51,1.172)
+  for(const x of [-2.91,-.93])bolt(scene,x,.51,1.18,.042)
   box(scene,black,1.38,.21,.03,2.77,.506,1.15)
   for(let i=0;i<9;i++){
     box(scene,i<6?lamp:bronze,.083,.11,.015,2.23+i*.135,.51,1.176,.008).rotation.z=-.29
@@ -220,7 +231,14 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | n
     pin(scene,nickel,.154,.30,0,2,z,true)
     pin(scene,brass,.1,.34,0,2,z,true,6)
   }
-  pin(scene,nickel,.14,1.5,0,2,0,true)
+  pin(scene,nickel,.14,1.28,0,2,0,true)
+  for(const z of [-.704,.704]){
+    pin(scene,black,.046,.026,0,2,z,true,6)
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3
+      pin(scene,bronze,.019,.012,.265*Math.cos(a),2+.265*Math.sin(a),z*.95,true)
+    }
+  }
   // Servo, output shaft and connecting rod.
   box(scene,bronze,1.45,.09,1.22,2.72,.761,0)
   box(scene,black,1.23,.81,1.08,2.72,1.2,0,.06)
@@ -317,8 +335,15 @@ export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | n
   const observer=new ResizeObserver(fit)
   observer.observe(canvas)
   fit()
-  return {show,home,fit,draw,dispose(){
+  let blueprint:ReturnType<typeof makeBlueprint>|undefined
+  function plan(from=camera,progress=1){
+    blueprint??=makeBlueprint(scene,shadow,target)
+    blueprint.render(renderer,camera,from,progress)
+    return canvas
+  }
+  return {show,home,fit,draw,plan,pose:()=>camera.clone(),dispose(){
     observer.disconnect()
+    blueprint?.dispose()
     controls.dispose()
     scene.traverse(o=>{
       if(o instanceof T.Mesh || o instanceof T.GridHelper || o instanceof T.Sprite){

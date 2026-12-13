@@ -14,7 +14,9 @@ Use Node.js 20.15+ and npm from this directory. Run `npm ci` once for a fresh ch
 
 ## Compare the model with a camera
 
-Choose **Simulation** for the original orbitable view, **Camera** for a fixed view or **Split** for both. Narrow screens stack the two views. The default **Simulated feed** uses a second virtual camera pointed at the same model. The scan transition follows the system's reduced motion preference.
+Choose **Simulation** for the orbitable view, **Camera** for a fixed view or **Split** for both. Narrow screens stack the two views. The default **Simulated feed** uses a second virtual camera pointed at the same model.
+
+Switching views sweeps a blue wireframe across the instrument. The two virtual 3D views share a camera orbit during the transition. Live video and 2D views use image contours. Enable reduced motion in system settings for an immediate switch.
 
 In Camera or Split, choose **Connect webcam** and allow video access on localhost or HTTPS. Select a camera if several inputs are available. **Live webcam** identifies the actual device image. You can switch back and forth while connected. **Stop webcam**, leaving the workbench, or hiding the tab releases the device.
 
@@ -33,6 +35,7 @@ The browser requests video only. Frames stay in memory for display and transitio
 
 - `src/model.ts` defines Sample, the fixed-step source and CSV format. Simulation time advances in 20 ms steps and can slow down on a busy or hidden tab. The model approximates rolling acceleration with damping, a first-order actuator response and lossy end stops. Travel is ±150 mm and tilt is limited to ±8°. Increasing angle rolls the ball toward positive x.
 - `src/main.tsx` controls playback and the current window. `src/views.tsx` and `src/scene.ts` display the same samples. `src/archive.ts` handles local persistence.
+- `src/scene.ts` constructs the instrument from Three.js primitives, procedural textures and linkage geometry. `src/blueprint.ts` reuses their world transforms for the outline pass. `src/scan.ts` composites the transition locally. The demo has no MuJoCo dependency.
 - CSV includes source, time in seconds, position and target in mm, velocity and impulse in mm/s, commanded and applied angles in degrees, reward, controller and task. Reward is exp(−|tracking error|/75 − |angle|/30). It is a display metric for the preview.
 - A future hardware adapter will need timestamped, validated frames with measured units, an explicit source identifier, drop and latency handling, and independent device controls. The current source is synchronous. Chart lookup assumes 50 Hz samples. Use timestamp-based lookup or resample before displaying irregular streams. Keep measured, commanded and estimated quantities distinct.
 

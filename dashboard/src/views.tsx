@@ -1,7 +1,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useWebcam} from './webcam'
 import {capture,scan} from './scan'
-import {Box, Maximize, Minimize, Scan, Activity, Radio, Orbit, ScanLine, Video, VideoOff, Columns2, X} from 'lucide-react'
+import {Box, Maximize, Minimize, Scan, Orbit, ScanLine, Video, VideoOff, Columns2, X} from 'lucide-react'
 import {createScene} from './scene'
 import {hz, type Sample} from './model'
 
@@ -66,6 +66,9 @@ export function Twin({s}:{s:Sample}) {
   const showModel=mode!=='Camera'
   const showCamera=mode!=='Simulation'
 
+  function captureView(){
+    return capture(stage.current!,scene.current,preview.current)
+  }
   function prepareScan(){
     cancel.current?.()
     previous.current=null
@@ -73,7 +76,7 @@ export function Twin({s}:{s:Sample}) {
       // Redraw immediately before copying the non-persistent WebGL buffers.
       if(showModel && !flat)scene.current?.draw()
       if(showCamera && !live)preview.current?.draw()
-      previous.current=capture(stage.current!)
+      previous.current=captureView()
     }
   }
   function change(next:Mode){
@@ -103,7 +106,7 @@ export function Twin({s}:{s:Sample}) {
     if(showModel && !flat)scene.current?.show(s)
     if(showCamera && !live)preview.current?.show(s)
     if(previous.current){
-      cancel.current=scan(layer.current!,previous.current,capture(stage.current!))
+      cancel.current=scan(layer.current!,previous.current,captureView())
       previous.current=null
     }
   },[s,flat,detail,live,showModel,showCamera])
@@ -182,7 +185,7 @@ export function Twin({s}:{s:Sample}) {
 export const signals = {
   position:{name:'Position',unit:'mm',color:'#f5bd66',range:150,dec:1},
   velocity:{name:'Velocity',unit:'mm/s',color:'#8cc8ef',range:150,dec:1},
-  angle:{name:'Beam angle',unit:'°',color:'#c6a5ff',range:8,dec:2},
+  angle:{name:'Beam angle',unit:'°',color:'#dca780',range:8,dec:2},
   reward:{name:'Reward',unit:'',color:'#74d6ba',range:1,dec:3}
 }
 export type Signal=keyof typeof signals
@@ -225,9 +228,9 @@ export function ChartPanel({data,signal,seconds,setSeconds}:{data:Sample[],signa
   const cfg=signals[signal]
   return <section className="panel timeline">
     <div className="row">
-      <h2><Activity/>{cfg.name} {cfg.unit&&<small>({cfg.unit})</small>}</h2>
+      <h2>{cfg.name} {cfg.unit&&<small>({cfg.unit})</small>}</h2>
       <div className="tools">
-        {signal==='position'&&<div className="legend"><span>Actual</span><span>Target</span></div>}
+        {signal==='position'&&<div className="legend"><span>Ball <b>{data.at(-1)!.position.toFixed(1)}</b></span><span>Target <b>{data.at(-1)!.target.toFixed(1)}</b></span></div>}
         <select aria-label={cfg.name+' time window'} value={seconds} onChange={e=>setSeconds(+e.target.value)}>{[6,12,30,60].map(n=><option key={n} value={n}>{n} s</option>)}</select>
       </div>
     </div>
@@ -238,7 +241,7 @@ export function ChartPanel({data,signal,seconds,setSeconds}:{data:Sample[],signa
 export function Metrics({data,signal,select}:{data:Sample[],signal:Signal,select:(k:Signal)=>void}){
   const slice=data.slice(-hz*4-1)
   return <section className="panel metrics">
-    <div className="row"><h2><Radio/>Telemetry</h2><small>50 Hz</small></div>
+    <div className="row"><h2>Telemetry</h2><small>50 Hz</small></div>
     {keys.map(k=>{
       const cfg=signals[k],a=cfg.range
       return <button aria-pressed={k===signal} key={k} onClick={()=>select(k)}>

@@ -1,8 +1,8 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useRef,useState} from 'react'
-import {LayoutDashboard,ChartNoAxesCombined,Archive,Save,SlidersHorizontal,
-  Play, Pause, RotateCcw, Zap, Download, CircleHelp, X, Trash2, Activity,
-  Timer, Boxes, Crosshair, Cpu, Waves, CircleDot, Check} from 'lucide-react'
+import {LayoutDashboard,ChartNoAxesCombined,Archive,Save,
+  Play, Pause, RotateCcw, Zap, Download, CircleHelp, X, Trash2,
+  Timer, Boxes, Crosshair, Check} from 'lucide-react'
 import {controllers,tasks,initial,hz,preview,type Settings} from './model'
 import {listRuns,readRun,saveRun,deleteRun,download,type Run,type Summary} from './archive'
 import {ChartPanel,Metrics,Twin,keys,type Signal} from './views'
@@ -25,28 +25,32 @@ function Brand(){
   </div>
 }
 function Slider({name,value,max,unit,onChange}:{name:string,value:number,max:number,unit:string,onChange:(v:number)=>void}) {
-  const pct=(value/max+1)*50
+  const pct=50+value/max*50
+  const n=max===8?32:48
   return <div className="slider">
-    <label>{name}<output>{value} {unit}</output></label>
-    <input type="range" min={-max} max={max} value={value} aria-label={name} step={max===8?.1:1}
-      style={{background:`linear-gradient(90deg,var(--gold) ${pct}%, #42372c ${pct}%)`}}
+    <label htmlFor="command">{name}<output>{value} {unit}</output></label>
+    <input id="command" type="range" min={-max} max={max} value={value} aria-label={name} step={max===8?.1:1}
+      style={{background:`linear-gradient(90deg,#554838 ${Math.min(50,pct)}%, var(--gold) ${Math.min(50,pct)}% ${Math.max(50,pct)}%, #554838 ${Math.max(50,pct)}%)`}}
       onChange={e=>onChange(+e.target.value)}/>
-    <div className="scale"><span>−{max}</span><span>0</span><span>+{max}</span></div>
+    <svg className="ticks" aria-hidden="true" viewBox={`0 0 ${n*10} 12`} preserveAspectRatio="none">
+      {Array.from({length:n+1},(_,i)=><path key={i} vectorEffect="non-scaling-stroke" d={`M${10*i} 0v${i%(n/4)===0?11:i%4===0?7:4}`} stroke={i===n/2?'#ecc076':'#83725f'}/>)}
+    </svg>
+    <div className="scale"><span>−{max}</span><span>−{max/2}</span><span>0</span><span>+{max/2}</span><span>+{max}</span></div>
   </div>
 }
 function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=>void,kick:()=>void}){
   const fake=settings.controller==='PPO'||settings.controller==='SAC'
   return <section className="panel controls">
-    <div className="row"><h2><SlidersHorizontal/>Control panel</h2><small>SIM</small></div>
+    <div className="row"><h2>Simulation controls</h2></div>
     <fieldset>
       <div>
-        <label><Cpu/>Controller</label>
-        <div className="segment">{controllers.map(c=><button key={c} aria-pressed={settings.controller===c}
+        <label id="controller">Controller</label>
+        <div className="segment" role="group" aria-labelledby="controller">{controllers.map(c=><button key={c} aria-pressed={settings.controller===c}
           onClick={()=>change({...settings,controller:c})}>{c}</button>)}</div>
         {fake&&<div className="hint">Demo feedback only · No trained policy</div>}
       </div>
       <div>
-        <label htmlFor="task"><Waves/>Task</label>
+        <label htmlFor="task">Task</label>
         <select id="task" value={settings.task} onChange={e=>change({...settings,task:e.target.value as Settings['task']})}>
           {tasks.map(t=><option key={t}>{t}</option>)}
         </select>
@@ -54,7 +58,7 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
       {settings.controller==='Manual'
         ?<Slider name="Beam command" max={8} value={settings.manual} unit="°" onChange={manual=>change({...settings,manual})}/>
         :<Slider name={settings.task==='Hold position'?'Target position':'Target amplitude'} max={120} value={settings.target} unit="mm" onChange={target=>change({...settings,target})}/>}
-      <button className="impulse" onClick={kick}><Zap/>Apply impulse</button>
+      <button className="impulse" aria-label="Apply impulse" onClick={kick}><Zap/>Apply impulse <span>240 mm/s</span></button>
     </fieldset>
   </section>
 }
@@ -208,7 +212,6 @@ function App(){
           </div>
         </div>)}
       </section>}
-      <footer><span><Activity/>RollLab demo · v0.2</span><span><CircleDot/>Local simulation</span></footer>
     </main>
     {notice&&<div role="status" className="toast"><Check/>{notice}</div>}
     <dialog ref={dialog} onClose={()=>setHelp(false)}>
