@@ -228,3 +228,32 @@ body:has(.jReader[open]){overflow:hidden}
 .jMesh canvas{display:block;width:100%;height:clamp(240px,48vh,530px);margin-top:15px;cursor:grab;touch-action:none;border-radius:10px;background:radial-gradient(ellipse at center,#3d2c1f,#0e0e0e)}
 .jMesh canvas:active{cursor:grabbing}
 .jMesh small{margin-top:12px;line-height:1.55}
+
+.jBar,.jConnect,.jBrand,.jSteps,.jLog button>div,.jReader .row>*{min-width:0}
+.jBrand select,.jFilters select{max-width:100%}
+.jCaption h1,.jShelf strong,.jLink,.jSteps button,.jChapter,.jReader h2{overflow-wrap:anywhere}
+.jReader pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.jReader .row .square{flex:none}
+.jConnect{justify-content:flex-end}
+.jConnect small{font-size:11px}
+.jConnect button+small{max-width:24ch}
+.jSearch .jLink>span{min-width:0}
+@media(max-width:850px){
+  .jBar{grid-template-columns:minmax(0,1fr)}
+  .jConnect{justify-content:flex-start}
+  .jConnect small+button{margin-left:auto}
+  .jBrand select{margin-left:auto}
+  .jSteps button{min-height:44px}
+  .jCaption h1{font-size:clamp(38px,11vw,60px)}
+}
+@media(max-width:575px){
+  .jConnect button+small{max-width:none;line-height:1.55}
+  .jConnect button:only-of-type+small{margin:auto}
+  .jTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .jTabs button{padding:0 2px;min-height:39px}
+  .jTabs button:nth-child(6){grid-column:span 2}
+  .jTabs button:nth-child(5){grid-column:span 2}
+  .jTabs button:nth-child(7),.jTabs button:nth-child(8){grid-column:span 2}
+  .jSteps button{font-size:13px}
+  .jLog .jFiles{white-space:normal;overflow-wrap:anywhere}
+}
