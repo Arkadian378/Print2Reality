@@ -37,7 +37,10 @@ function Attachment({file}:{file:File}){
   const [text,set]=useState('')
   const name=file.name
   useEffect(()=>{
-    if(/\.(md|txt|json|csv)$/i.test(name))file.text().then(set,()=>set('Unable to read this file. Reopen the notebook.'))
+    let active=true
+    if(/\.(md|txt|json|csv)$/i.test(name))file.text().then(
+      value=>{if(active)set(value)},()=>{if(active)set('Unable to read this file. Reopen the notebook.')})
+    return ()=>{active=false}
   },[file,name])
   if(!url)return null
   return <>

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {FolderOpen,LockKeyhole,RefreshCw,Unplug} from 'lucide-react'
-import {changes,collect,empty,readLibrary} from './library'
+import {reconcileFiles,collect,empty,readLibrary} from './library'
 import {allowed,savedFolder,type NotebookFolder} from './connection'
 
 export function useNotebook(active:boolean){
@@ -46,8 +46,8 @@ export function useNotebook(active:boolean){
           if(!cancelled){setBook(empty);setError('Read access expired. Reconnect to continue.')}
           return
         }
-        const files=await collect(dir)
-        if(!cancelled&&changes(book.files,files)){
+        const files=reconcileFiles(book.files,await collect(dir))
+        if(!cancelled&&files!==book.files){
           const next=await readLibrary(files)
           if(!cancelled)setBook(next)
         }

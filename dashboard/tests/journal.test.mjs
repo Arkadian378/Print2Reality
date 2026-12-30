@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 
 const bundle=await build({entryPoints:['src/journal/library.ts'],bundle:true,format:'esm',write:false})
-const {readLibrary,matching,collect,changes}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+const {readLibrary,matching,collect,reconcileFiles}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
 const catalog={folders:{entries:{project:'rolllab'},studies:{project:'rolllab',research:true}},
   entries:{'entries/1.md':{phase:0,attachments:['plan.pdf']}}}
 const file=body=>new File([body],'note')
@@ -101,7 +101,11 @@ test('Folder restore checks read access silently and only prompts on explicit re
 test('Refresh detects changed, added, removed and renamed files independently of order',()=>{
   const f=(body,stamp=1)=>new File([body],'entry',{lastModified:stamp})
   const a=['a',f('a')],b=['b',f('b')]
-  const diff=rows=>changes(new Map([a,b]),new Map(rows))
+  const previous=new Map([a,b])
+  const diff=rows=>reconcileFiles(previous,new Map(rows))!==previous
+  const next=reconcileFiles(previous,new Map([['a',f('a')],['b',f('new')]]))
+  assert.equal(next.get('a'),a[1])
+  assert.notEqual(next.get('b'),b[1])
   assert.equal(diff([b,a]),false)
   for(const rows of [[a],[a,b,['c',f('c')]],[a,['c',f('b')]],[a,['b',f('bb')]],[a,['b',f('c',2)]]]){
     assert.equal(diff(rows),true)

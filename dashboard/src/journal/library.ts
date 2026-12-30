@@ -107,11 +107,13 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
   return {studies:await experiments(files,catalog.experiments??[]),ledgers:catalog.ledgers??[],projects:[...book.values()],notes,files,missing:[...missing]}
 }
 
-export function changes(previous:Map<string,File>,latest:Map<string,File>){
-  if(previous.size!==latest.size)return true
+// Keep object URLs and media playback alive when an unrelated note changes.
+export function reconcileFiles(previous:Map<string,File>,latest:Map<string,File>){
+  let changed=previous.size!==latest.size
   for(const [path,file] of latest){
     const old=previous.get(path)
-    if(!old||file.size!==old.size||file.lastModified!==old.lastModified)return true
+    if(!old||file.size!==old.size||file.lastModified!==old.lastModified)changed=true
+    else latest.set(path,old)
   }
-  return false
+  return changed?latest:previous
 }
