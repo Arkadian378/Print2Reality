@@ -28,7 +28,7 @@ function walnut() {
   return map
 }
 
-export function createScene(canvas:HTMLCanvasElement, readout:HTMLDivElement | null) {
+export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | null) {
   const bench=readout===null
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,bench?1.25:1.8))

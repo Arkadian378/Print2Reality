@@ -1,0 +1,81 @@
+import {useState} from 'react'
+import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
+import {projects,dependencies,type Project} from './projects'
+import {Plate} from './Plate'
+import './journal.css'
+
+const views=['Overview','Roadmap'] as const
+type View=typeof views[number]
+
+function MapView({project,index,select}:{project:Project,index:number,select:(n:number)=>void}){
+  const {phases}=project
+  const phase=phases[index]
+  const needs=dependencies(phases,index)
+  return <div className="jMap">
+    <div className="jSteps">{phases.map((p,i)=>
+      <button key={i} aria-pressed={index===i} onClick={()=>select(i)}>
+        <span className="jCode">M{i}</span>{p.title}{p.state&&<small>{p.state}</small>}<ChevronRight/>
+      </button>)}</div>
+    <article className="panel jChapter" key={index}>
+      <div className="jCode">M{index}　/　{phase.state??'Planned'}</div>
+      <h2>{phase.title}</h2><p>{phase.goal}</p>
+      <h3>Verification</h3><p>{phase.check}</p>
+      {needs.length>0&&<><h3>Depends on</h3><div className="jActions">{needs.map(i=>
+        <button key={i} onClick={()=>select(i)}>M{i} · {phases[i].title}</button>)}</div></>}
+      <div className="jActions">
+        {index>0&&<button onClick={()=>select(index-1)}>Previous</button>}
+        {index<phases.length-1&&<button onClick={()=>select(index+1)}>Next milestone <ArrowRight/></button>}
+      </div>
+    </article>
+  </div>
+}
+
+export function Journal(){
+  const [project,setProject]=useState(projects[0])
+  const [view,setView]=useState<View>('Overview')
+  const [phase,setPhase]=useState(0)
+  const {phases}=project
+  const current=Math.max(0,phases.findIndex(p=>p.state!=='Complete'))
+  function openPhase(i:number){setPhase(i);setView('Roadmap')}
+  return <main className="wrap journal">
+    <div className="jBar">
+      <div className="jBrand"><BookOpen/> Journal
+        <select aria-label="Project" value={project.id} onChange={e=>{
+          setProject(projects.find(p=>p.id===e.target.value)!)
+          setView('Overview');setPhase(0)
+        }}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+      </div>
+      <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
+    </div>
+    <div key={view} className="jPage">
+      {view==='Overview'&&<>
+        <section className="jHero">
+          <div className="jCaption">
+            <div className="jCode">{project.serial}　/　{project.subject}</div>
+            <h1>{project.name}</h1>
+            <p>{project.intro}</p>
+            <button className="jPrimary" onClick={()=>openPhase(current)}>Explore roadmap <ArrowRight/></button>
+          </div>
+          {project.id==='rolllab'&&<Plate/>}
+        </section>
+        <section className="panel jRoute">
+          <div className="row"><h2><Waypoints/> Project roadmap</h2><small>{phases.length} milestones</small></div>
+          <div className="jTrack">{phases.map((p,i)=>
+            <button key={i} title={p.title} aria-label={'M'+i+' '+p.title} data-state={p.state} onClick={()=>openPhase(i)}>
+              <span/>M{i}
+            </button>)}</div>
+        </section>
+        <div className="jGrid">
+          <section className="panel"><h2><Milestone/> Current milestone</h2>
+            <button className="jLink" onClick={()=>openPhase(current)}>M{current} · {phases[current].title}<ChevronRight/></button>
+            <p>{phases[current].check}</p>
+          </section>
+          <section className="panel"><h2><Layers3/> In progress</h2>
+            {phases.map((p,i)=>p.state&&p.state!=='Complete'&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state}</small></button>)}
+          </section>
+        </div>
+      </>}
+      {view==='Roadmap'&&<MapView project={project} index={phase} select={setPhase}/>}
+    </div>
+  </main>
+}

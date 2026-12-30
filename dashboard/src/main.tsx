@@ -1,15 +1,16 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useRef,useState} from 'react'
-import {LayoutDashboard,ChartNoAxesCombined,Archive,Save,
+import {LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen,Save,
   Play, Pause, RotateCcw, Zap, Download, CircleHelp, X, Trash2,
   Timer, Boxes, Crosshair, Check} from 'lucide-react'
 import {controllers,tasks,initial,hz,preview,type Settings} from './model'
 import {listRuns,readRun,saveRun,deleteRun,download,type Run,type Summary} from './archive'
 import {ChartPanel,Metrics,Twin,keys,type Signal} from './views'
 import './style.css'
+import {Journal} from './journal/Journal'
 
-const tabs=['Workbench','Telemetry','Runs'] as const
-const icons=[LayoutDashboard,ChartNoAxesCombined,Archive]
+const tabs=['Workbench','Telemetry','Runs','Journal'] as const
+const icons=[LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen]
 const cap=hz*600
 function stamp(t:number) {
   const pad=(v:number)=>String(Math.floor(v)).padStart(2,'0')
@@ -64,7 +65,7 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
 }
 
 function App(){
-  const [page,setPage]=useState<typeof tabs[number]>('Workbench')
+  const [page,setPage]=useState<typeof tabs[number]>(location.hash==='#journal'?'Journal':'Workbench')
   const [settings,setSettings]=useState(initial)
   const [paused,setPaused]=useState(false)
   const [speed,setSpeed]=useState(1)
@@ -94,7 +95,7 @@ function App(){
   },[notice])
   useEffect(()=>{if(help)dialog.current?.showModal()},[help])
   useEffect(()=>{
-    if(paused)return
+    if(paused||page==='Journal')return
     let frame=0,previous=performance.now(),carry=0
     function tick(now:number){
       carry+=Math.min(.2,(now-previous)/1000)*speed*hz
@@ -119,7 +120,7 @@ function App(){
     }
     frame=requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(frame)
-  },[engine,paused,settings,speed,replay])
+  },[engine,paused,settings,speed,replay,page])
 
   function scrub(i:number){
     cursor.current=i
@@ -150,14 +151,14 @@ function App(){
       <Brand/>
       <nav>{tabs.map((tab,i)=>{
         const Icon=icons[i]
-        return <button key={tab} onClick={()=>setPage(tab)} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
+        return <button key={tab} onClick={()=>{setPage(tab);history.replaceState(null,'',tab==='Journal'?'#journal':location.pathname+location.search)}} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
       })}</nav>
-      <div className="tools">
+      {page==='Journal'?<span className="serial">PROJECT JOURNAL</span>:<div className="tools">
         <span className="source"><i/>{replay?'Demo replay':'Simulated data'}</span>
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
-      </div>
+      </div>}
     </div></header>
-    <main className="wrap">
+    {page==='Journal'?<Journal/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
         <div className="tools">
@@ -212,7 +213,7 @@ function App(){
           </div>
         </div>)}
       </section>}
-    </main>
+    </main>}
     {notice&&<div role="status" className="toast"><Check/>{notice}</div>}
     <dialog ref={dialog} onClose={()=>setHelp(false)}>
       <div className="row"><h2><Crosshair/>About RollLab</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></div>

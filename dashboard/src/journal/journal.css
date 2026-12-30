@@ -1,0 +1,76 @@
+@media(max-width:520px){
+  header nav{gap:0;justify-content:space-between}
+  header nav button{padding:0 3px;gap:4px;font-size:12px}
+  header nav button svg,header .wrap>.serial{display:none}
+}
+.journal{--paper:#c8bfb2;--brass:#deb071}
+.journal p,.jReader p{color:var(--paper);line-height:1.65}
+.jBar,.jBrand,.jTabs,.jActions,.jCode,.jLink,.jSteps button{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jBar{padding:21px 0;justify-content:space-between}
+.jBrand{font:26px Georgia,serif}
+.jBrand svg{color:var(--gold);width:22px;height:22px}
+.jBrand select{font:14px system-ui}
+.jTabs{gap:4px}
+.jTabs button,.jSteps button,.jLink{background:none;border-color:transparent;color:var(--muted)}
+.jTabs button[aria-pressed=true],.jSteps button[aria-pressed=true]{color:var(--gold);border-color:#684c2f;background:#382b1c}
+.jTabs button:hover,.jSteps button:hover,.jLink:hover{color:var(--gold);background:#ffffff08}
+.jPage,.jChapter,.jReader{animation:jReveal .35s ease-out}
+@keyframes jReveal{from{opacity:0;transform:translateY(7px)}}
+.jHero{display:grid;grid-template-columns:38% 62%;position:relative;overflow:hidden;border:1px solid #62492f;border-radius:14px;background:radial-gradient(ellipse at 68% 47%,#51341c,transparent 58%),linear-gradient(120deg,#211b14,#100f0e 60%)}
+.jCaption{align-self:center;padding:clamp(28px,3.8vw,60px) 0 clamp(28px,3.8vw,60px) clamp(24px,3.6vw,56px);z-index:1}
+.jCode{font:12px/1.6 var(--mono);letter-spacing:1.4px;color:var(--gold);text-transform:uppercase}
+.jCaption h1{font-size:clamp(52px,6.1vw,97px);letter-spacing:-.05em;margin:12px 0}
+.jCaption p{max-width:42ch}
+.jPrimary{color:#24190e;background:linear-gradient(120deg,#ffdfa5,#dfa455);min-height:43px;gap:22px;margin-top:24px;font-weight:600}
+.jPrimary:hover{background:#ffdfaa;color:#201509}
+.jPlate{position:relative;isolation:isolate;min-height:300px;overflow:hidden}
+.jPlate canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab}
+.jPlate canvas+canvas{pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 20%);clip-path:inset(0 100% 0 0);transition:clip-path .65s ease-in-out}
+.jPlate[data-plan=true] canvas+canvas{clip-path:inset(0)}
+.jPlate[data-plan=false] canvas+canvas{animation:jSweep 1.65s .22s ease-in-out backwards}
+@keyframes jSweep{0%{clip-path:inset(0 100% 0 0)}50%{clip-path:inset(0 5% 0 5%)}100%{clip-path:inset(0 0 0 100%)}}
+.jPlate small,.jPlate button{position:absolute;right:20px}
+.jPlate small{bottom:18px;letter-spacing:1.5px;font-size:10px}
+.jPlate button{top:16px;background:#15110ec9;font-size:12px;min-height:32px}
+.jRoute,.jGrid{margin-top:16px}
+.jGrid,.jMap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.jTrack{display:flex;margin-top:14px}
+.jTrack button{border:0;flex:1;background:none;padding:0;flex-direction:column;position:relative;color:#b1a599;font:12px var(--mono);min-width:0}
+.jTrack button:before{content:'';position:absolute;inset:10px 0 auto;height:1px;background:#564634}
+.jTrack button:first-child:before{left:50%}
+.jTrack button:last-child:before{right:50%}
+.jTrack span{width:11px;height:11px;border:1px solid #8a7358;background:#211e19;border-radius:50%;z-index:1;margin:5px}
+.jTrack [data-state],.jTrack button:hover{color:var(--gold)}
+.jTrack [data-state=Prototype],.jTrack [data-state=Complete]{color:var(--mint)}
+.jTrack [data-state] span,.jTrack button:hover span{background:currentColor;border-color:currentColor;box-shadow:0 0 0 4px #ffffff12,0 0 15px currentColor}
+.jLink{width:100%;justify-content:space-between;text-align:left;border-top:1px solid var(--line);border-radius:0;color:var(--cream);padding:13px 0;margin-top:12px}
+.jLink+.jLink{margin-top:0}
+.jLink small{color:var(--mint)}
+.jMap{grid-template-columns:minmax(350px,2fr) minmax(0,3fr);align-items:start}
+.jSteps{display:grid;gap:4px}
+.jSteps button{flex-wrap:nowrap;text-align:left;justify-content:flex-start;padding:12px;min-height:48px}
+.jSteps .jCode{min-width:32px}
+.jSteps svg{margin-left:auto}
+.jChapter{position:sticky;top:15px;background:radial-gradient(ellipse at top right,#342716,transparent 64%),#191715}
+.jChapter h2,.jReader h2{display:block;font:clamp(28px,3vw,44px)/1.15 Georgia,serif;margin:15px 0}
+.jChapter h3,.jReader h3{margin:24px 0 8px}
+.jActions{margin-top:18px}
+@media(max-width:850px){
+  .jGrid,.jMap,.jHero{grid-template-columns:minmax(0,1fr)}
+  .jCaption{padding:25px 24px 0}
+  .jCaption p{max-width:60ch}
+  .jPlate{min-height:clamp(210px,50vw,340px)}
+  .jChapter{position:static;grid-row:1}
+  .jSteps{max-height:45vh;overflow:auto}
+  .jTabs button{padding:0 8px;font-size:13px}
+}
+@media(max-width:530px){
+  .jBar{padding:14px 0}
+  .jTrack button{font-size:10px}
+  .jRoute small,.jSteps small{display:none}
+  .jPlate button{top:5px;right:10px}
+  .jPlate small{bottom:8px;right:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .journal *,.jReader{transition:none!important;animation:none!important}
+}

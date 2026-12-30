@@ -5,7 +5,7 @@ import {Box, Maximize, Minimize, Scan, Orbit, ScanLine, Video, VideoOff, Columns
 import {createScene} from './scene'
 import {hz, type Sample} from './model'
 
-function Schematic({s}:{s:Sample}) {
+export function Schematic({s}:{s:Sample}) {
   const rad=-s.angle*Math.PI/180
   return <svg className="schematic" viewBox="0 0 760 300" role="img" aria-label="Front elevation of the beam">
     <defs>
