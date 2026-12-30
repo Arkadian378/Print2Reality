@@ -78,3 +78,22 @@ test('Reject invalid projects before rendering the notebook',async()=>{
   const invalid=JSON.stringify({...catalog,projects:[{id:'sample',phases:[]}]})
   await assert.rejects(readLibrary(new Map([['journal.json',file(invalid)]])),/Invalid project/)
 })
+
+const connection=await build({entryPoints:['src/journal/connection.ts'],bundle:true,format:'esm',write:false})
+const {allowed}=await import('data:text/javascript;base64,'+Buffer.from(connection.outputFiles[0].contents).toString('base64'))
+test('Folder restore checks read access silently and only prompts on explicit reconnect',async()=>{
+  let prompts=0
+  const dir={queryPermission:async()=> 'prompt',requestPermission:async({mode})=>{
+    prompts++
+    assert.equal(mode,'read')
+    return 'granted'
+  }}
+  assert.equal(await allowed(dir),false)
+  assert.equal(prompts,0)
+  assert.equal(await allowed(dir,true),true)
+  dir.queryPermission=async()=> 'denied'
+  assert.equal(await allowed(dir,true),false)
+  dir.queryPermission=async()=> 'granted'
+  assert.equal(await allowed(dir),true)
+  assert.equal(prompts,1)
+})

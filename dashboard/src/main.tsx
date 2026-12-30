@@ -66,8 +66,8 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
 }
 
 function App(){
-  const notebook=useNotebook()
   const [page,setPage]=useState<typeof tabs[number]>(location.hash==='#journal'?'Journal':'Workbench')
+  const notebook=useNotebook(page==='Journal')
   const [settings,setSettings]=useState(initial)
   const [paused,setPaused]=useState(false)
   const [speed,setSpeed]=useState(1)
