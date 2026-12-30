@@ -1,3 +1,4 @@
+import {Media} from './media'
 import {SearchPanel} from './SearchPanel'
 import {Journey,ConceptPlate} from './Journey'
 import {Research} from './Research'
@@ -77,6 +78,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
       {notebook.control}
       <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
     </div>
+    <Media.Provider value={notebook.book.files}>
     <div key={view} className="jPage">
       {view==='Journey'&&<Journey book={notebook.book} choose={choose} open={open}/>}
       {view==='Overview'&&<>
@@ -116,6 +118,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
       {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}
       {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>
+    </Media.Provider>
     {searching&&<SearchPanel book={notebook.book} close={()=>setSearch(false)} select={hit=>{
       setSearch(false)
       choose(hit.project)

@@ -1,5 +1,6 @@
-import {useState} from 'react'
-import {ArrowDownWideNarrow,ArrowUpWideNarrow,ChevronRight,Search} from 'lucide-react'
+import {Media,useURL} from './media'
+import {useContext,useState} from 'react'
+import {ArrowDownWideNarrow,ArrowUpWideNarrow,ChevronRight,Search,Paperclip} from 'lucide-react'
 import {matching,type Note} from './library'
 
 export function dateLabel(date:string){
@@ -7,12 +8,30 @@ export function dateLabel(date:string){
   return new Date(date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
 }
 
+function Still({file}:{file:File}){
+  const url=useURL(file)
+  return url?<img loading="lazy" decoding="async" src={url} alt=""/>:null
+}
+
+function Frames({note}:{note:Note}){
+  const files=useContext(Media)
+  const images=note.attachments.filter(path=>files.has(path)&&/\.(png|jpe?g|webp)$/i.test(path)).slice(0,3)
+  if(!note.attachments.length)return null
+  return <>
+    {images.length>0&&<span className="jFrames" data-count={images.length}>
+      {images.map(path=><Still file={files.get(path)!} key={path}/>)}
+    </span>}
+    <span className="jFiles"><Paperclip/>{note.attachments.length} linked {note.attachments.length===1?'file':'files'} · {note.attachments.map(p=>p.split('/').pop()).join('  /  ')}</span>
+  </>
+}
+
 export function NoteList({notes,open}:{notes:Note[],open:(n:Note)=>void}){
   return <div className="jLog">{notes.map(n=>
     <button key={n.path} onClick={()=>open(n)}>
       <time dateTime={n.date}>{dateLabel(n.date)}</time>
-      <div><span className="jCode">{n.phase!==undefined?'M'+n.phase+'　/　':''}{n.kind}</span>
+      <div><span className="jCode">{n.phase!==undefined?'M'+n.phase+'　/　':''}{n.kind}{n.phaseState&&<span className="jDecision">{n.phaseState}</span>}</span>
         <strong>{n.title}</strong><p>{n.body}</p>
+        <Frames note={n}/>
       </div><ChevronRight/>
     </button>)}</div>
 }
@@ -23,7 +42,7 @@ export function Timeline({notes,open}:{notes:Note[],open:(n:Note)=>void}){
   const [phase,choose]=useState('')
   const [old,reverse]=useState(false)
   const found=matching(notes,query,kind,phase)
-  if(!notes.length)return <section className="panel"><h2>Timeline</h2><p>Open a notebook to read local entries. Only this browser tab can use the selected files.</p></section>
+  if(!notes.length)return <section className="panel"><h2>Timeline</h2><p>Open a notebook to read local entries. The files stay on this device.</p></section>
   return <section>
     <div className="jFilters">
       <label><Search/><input type="search" placeholder="Search entries, dates and files" value={query} onChange={e=>search(e.target.value)}/></label>

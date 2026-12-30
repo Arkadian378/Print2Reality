@@ -1,3 +1,4 @@
+import {useURL} from './media'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Download,FileText,Paperclip,X} from 'lucide-react'
 import {dateLabel} from './Timeline'
@@ -6,17 +7,6 @@ import {csvRows} from './csv'
 
 type Files=Map<string,File>
 const image=/\.(png|jpeg|jpg|webp|gif)$/i
-export function useURL(file?:File){
-  const [url,set]=useState('')
-  useEffect(()=>{
-    if(!file){set('');return}
-    const src=URL.createObjectURL(file)
-    set(src)
-    return ()=>URL.revokeObjectURL(src)
-  },[file])
-  return url
-}
-
 function Inline({text}:{text:string}){
   return <>{text.split(/(\*\*.+?\*\*)/g).map((part,i)=>i%2?<strong key={i}>{part.slice(2,-2)}</strong>:part)}</>
 }
