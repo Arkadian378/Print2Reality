@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {FolderOpen,LockKeyhole,RefreshCw,Unplug} from 'lucide-react'
-import {collect,empty,readLibrary} from './library'
+import {changes,collect,empty,readLibrary} from './library'
 import {allowed,savedFolder,type NotebookFolder} from './connection'
 
 export function useNotebook(active:boolean){
@@ -33,6 +33,40 @@ export function useNotebook(active:boolean){
     })()
     return ()=>{cancelled=true;setBusy(false)}
   },[active,connected,folder,picker])
+
+  useEffect(()=>{
+    if(!active||!connected||busy||!folder)return
+    let cancelled=false,running=false
+    const dir=folder
+    async function check(){
+      if(document.hidden||running||cancelled)return
+      running=true
+      try{
+        if(!await allowed(dir)){
+          if(!cancelled){setBook(empty);setError('Read access expired. Reconnect to continue.')}
+          return
+        }
+        const files=await collect(dir)
+        if(!cancelled&&changes(book.files,files)){
+          const next=await readLibrary(files)
+          if(!cancelled)setBook(next)
+        }
+        if(!cancelled)setError('')
+      }catch{
+        if(!cancelled)setError('Showing the last readable version. Retrying automatically.')
+      }finally{running=false}
+    }
+    void check()
+    const timer=window.setInterval(check,5000)
+    document.addEventListener('visibilitychange',check)
+    window.addEventListener('focus',check)
+    return ()=>{
+      cancelled=true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',check)
+      window.removeEventListener('focus',check)
+    }
+  },[active,connected,busy,folder,book.files])
 
   async function load(existing?:NotebookFolder,snapshot?:File[]){
     if(!snapshot&&(!picker||(connected&&!existing))){input.current?.click();return}
@@ -71,7 +105,7 @@ export function useNotebook(active:boolean){
       e.target.value=''
       if(list.length)void load(undefined,list)
     }}/>
-    {connected?<><small><LockKeyhole/> Private · {temporary?'this tab':'remembered'}</small>
+    {connected?<><small><LockKeyhole/> Private · {folder?(temporary?'live this session':'auto-refresh'):'snapshot'}</small>
       <button disabled={busy} aria-label="Refresh notebook" title="Refresh notebook" onClick={()=>load(folder)}><RefreshCw/></button>
     </>:<>
       {folder&&<button disabled={busy} onClick={()=>load(folder)}>Reconnect</button>}

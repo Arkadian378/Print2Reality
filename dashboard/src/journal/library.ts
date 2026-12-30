@@ -97,3 +97,12 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
   notes.sort((a,b)=>b.date.localeCompare(a.date)||b.path.localeCompare(a.path,undefined,{numeric:true}))
   return {studies:await experiments(files,catalog.experiments??[]),ledgers:catalog.ledgers??[],projects:[...book.values()],notes,files,missing:[...missing]}
 }
+
+export function changes(previous:Map<string,File>,latest:Map<string,File>){
+  if(previous.size!==latest.size)return true
+  for(const [path,file] of latest){
+    const old=previous.get(path)
+    if(!old||file.size!==old.size||file.lastModified!==old.lastModified)return true
+  }
+  return false
+}
