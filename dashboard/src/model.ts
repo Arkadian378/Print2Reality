@@ -1,6 +1,9 @@
 export const controllers = ['PID','PPO','SAC','Manual'] as const
 export const tasks = ['Wave tracking','Step response','Hold position'] as const
+export const defaultGains={kp:.14,ki:.015,kd:.052}
+export type Gains=typeof defaultGains
 export type Settings = {
+  gains?:Gains
   controller: typeof controllers[number]
   task: typeof tasks[number]
   target: number
@@ -8,6 +11,7 @@ export type Settings = {
 }
 export const initial: Settings = {controller:'PID',task:'Wave tracking',target:85,manual:0}
 export type Sample = {
+  terms?:{p:number,i:number,d:number}
   t:number
   position:number
   velocity:number
@@ -36,7 +40,7 @@ export class Demo implements SampleSource {
   private integral = 0
   private lastController?:Settings['controller']
 
-  step({controller,task,target:amplitude,manual}:Settings, impulse = 0):Sample {
+  step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0):Sample {
     const t = this.tick++ / hz
     const target = amplitude * (task === 'Wave tracking' ? Math.sin(t*1.12)
       : task === 'Step response' ? (Math.floor(t/3)%2 ? -1 : 1) : 1)
@@ -48,10 +52,13 @@ export class Demo implements SampleSource {
     if(controller==='PID' && Math.abs(error)<15) {
       this.integral = clamp(this.integral + error/hz, 50)
     }
+    const terms=controller==='PID'?{
+      p:gains.kp*error,i:gains.ki*this.integral,d:-gains.kd*this.v
+    }:undefined
     const demand = controller === 'Manual' ? manual
       : controller === 'PPO' ? 8 * Math.tanh((0.26*error - 0.075*this.v)/8)
       : controller === 'SAC' ? 0.18*error - 0.065*this.v
-      : 0.14*error + 0.015*this.integral - 0.052*this.v
+      : terms!.p+terms!.i+terms!.d
     // Positive inclination slopes down to the right. Units are mm, degrees, seconds.
     this.angle += (clamp(demand,8) - this.angle) * 0.22
     const acceleration = 7007 * Math.sin(this.angle*Math.PI/180) - 0.32*this.v
@@ -62,7 +69,7 @@ export class Demo implements SampleSource {
       this.v *= -0.22
     }
     const reward = Math.exp(-Math.abs(target-this.x)/75 - Math.abs(this.angle)/30)
-    return {t,position:this.x,velocity:this.v,target,angle:this.angle,action:demand,reward,controller,task,impulse}
+    return {terms,t,position:this.x,velocity:this.v,target,angle:this.angle,action:demand,reward,controller,task,impulse}
   }
 }
 
@@ -72,6 +79,6 @@ export function preview(settings:Settings = initial, seconds=12) {
   return {source, samples}
 }
 export function csv(samples:Sample[]) {
-  const header = 'source,time_s,position_mm,velocity_mm_s,target_mm,angle_deg,action_raw_deg,reward,controller,task,impulse_mm_s'
-  return [header,...samples.map(s=>['demo',s.t,s.position,s.velocity,s.target,s.angle,s.action,s.reward,s.controller,s.task,s.impulse].join(','))].join('\n')
+  const header = 'source,time_s,position_mm,velocity_mm_s,target_mm,angle_deg,action_raw_deg,reward,controller,task,p_deg,i_deg,d_deg,impulse_mm_s'
+  return [header,...samples.map(s=>['demo',s.t,s.position,s.velocity,s.target,s.angle,s.action,s.reward,s.controller,s.task,s.terms?.p,s.terms?.i,s.terms?.d,s.impulse].join(','))].join('\n')
 }

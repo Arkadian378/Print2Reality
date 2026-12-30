@@ -46,3 +46,10 @@ test('CSV preserves the source, requested command, state and impulse',()=>{
   assert.equal(Number(row[header.indexOf('angle_deg')]),s.angle)
   assert.equal(Number(row.at(-1)),240)
 })
+test('PID terms reconstruct the raw demand and accept zero gains',()=>{
+  const {samples}=preview()
+  for(const {terms:{p,i,d},action} of samples)assert.equal(p+i+d,action)
+  const {samples:zero}=preview({...initial,gains:{kp:0,ki:0,kd:0}})
+  assert.ok(zero.every(s=>s.action===0))
+  assert.equal(preview({...initial,controller:'Manual'}).samples[0].terms,undefined)
+})
