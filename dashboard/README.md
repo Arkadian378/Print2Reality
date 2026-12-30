@@ -40,3 +40,41 @@ The browser requests video only. Frames stay in memory for display and transitio
 - A future hardware adapter will need timestamped, validated frames with measured units, an explicit source identifier, drop and latency handling, and independent device controls. The current source is synchronous. Chart lookup assumes 50 Hz samples. Use timestamp-based lookup or resample before displaying irregular streams. Keep measured, commanded and estimated quantities distinct.
 
 The preview includes local webcam display. Robot transport, policy inference and training remain future work.
+
+## Project journal
+
+Choose **Journal** or open [the journal directly](http://127.0.0.1:4173/#journal). Opening it pauses the workbench clock and releases the camera. The model on the cover is a separate illustration. Drag to orbit, switch to Blueprint for outlines or use the automatic 2D fallback without WebGL.
+
+**Journey** groups projects and their latest entries. **Overview** shows the current milestone. Select a point on the roadmap to read its goal, checks, dependencies and linked notes. Sequence numbers describe the plan. A later prototype can exist while earlier work is still in review.
+
+### Read a notebook on your device
+
+Use **Open notebook** and select a dedicated folder containing `journal.json`. The app reads files in the browser. Refresh reloads changes, or asks for a fresh folder selection in browsers without directory handles. Disconnect releases the notebook from the app. A page reload also starts disconnected. Keep the originals separately. The app does not upload, publish or persist a copy of the folder.
+
+The following minimal example adds all Markdown files directly inside a folder named `entries`. Each file can start with a heading such as `# 2026-01-01 · Bench notes`. Metadata is optional for individual entries. Use paths relative to the selected folder with forward slashes.
+
+```json
+{
+  "folders": {
+    "entries": {"project": "rolllab"},
+    "studies": {"project": "rolllab", "research": true}
+  },
+  "entries": {
+    "entries/example.md": {
+      "phase": 9,
+      "kind": "Interface",
+      "attachments": ["media/view.png"]
+    }
+  },
+  "ledgers": [
+    {"project": "rolllab", "register": "Manufacturing", "folder": "prints"},
+    {"project": "rolllab", "register": "Costs", "folder": "purchases"}
+  ],
+  "experiments": ["trials"]
+}
+```
+
+- **Timeline** searches headings, dates, text and filenames. Use category and milestone filters together. **Archive** groups linked files and compares still images with a movable divider. Markdown, CSV, text, JSON and browser-supported images, videos and PDFs have inline readers. Save other formats for their native applications.
+- **Research** separates research entries from experiment records. Each JSON record in a trial folder needs a project and a unique nonempty ID. Include `source`, `controller`, `seed` and scalar `metrics` with units in their names. Use `runId` for a RollLab demo saved in this browser origin. Put linked media in the trial folder and set `telemetry` and `video` to folder-relative paths from the notebook root. CSV signals must be numeric. Use a monotonic seconds column named `time_s`, `t_s` or `t`. Only supply `videoOffsetSeconds` when measured. Telemetry time equals video time plus this offset. Without it, playback is independent.
+- **Manufacturing** reads CSV rows including `date,part,revision,mass_g,outcome`. Keep failures in the register. **Costs** reads `date,component,quantity,unit_price_eur,shipping_eur,reused,compute_eur`. Enter actual purchases only. Reused parts marked yes, true or 1 add no purchase cost. Charge each delivery once. A CSV project column overrides the register default.
+- To add projects, supply a `projects` array matching the Project type in [projects.ts](src/journal/projects.ts). Assign a folder or individual entry to the project ID. The first phase has index zero. A phase depends on its predecessor unless its `requires` array overrides this. Mark finished phases as `Complete`.
