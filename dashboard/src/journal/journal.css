@@ -181,3 +181,17 @@ body:has(.jReader[open]){overflow:hidden}
 .jRoute .row small{display:inline-flex}
 .jTrack [aria-current=step] span{outline:1px solid var(--gold);outline-offset:4px}
 .jChapter>small{margin-top:15px;color:var(--gold)}
+
+.jSearch{max-width:min(94%,730px);padding-inline:24px}
+.jSearch .row{gap:14px}
+.jSearch label{margin:0;min-width:0}
+.jSearch input{width:100%;min-width:0;border:0;background:none;color:var(--cream);font:20px Georgia,serif;padding:8px;cursor:text}
+.jSearch .jLink{flex-wrap:nowrap;line-height:1.55;font-size:16px}
+.jSearch .jLink small{display:block;color:var(--muted);margin:4px 0}
+.jSearch .jCode{font-size:10px}
+.jBrand>button{padding:0 10px}
+@media(max-width:740px){
+  .jBar{grid-template-columns:minmax(0,1fr)}
+  .jBrand{gap:8px}
+  .jBrand select{flex:1;min-width:0}
+}

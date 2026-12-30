@@ -118,3 +118,16 @@ test('Latest explicit milestone decisions win and never modify the default roadm
   files.delete('entries/1.md')
   assert.equal((await readLibrary(files)).projects[0].phases[0].state,'In review')
 })
+
+const searchBundle=await build({entryPoints:['src/journal/search.ts'],bundle:true,format:'esm',write:false})
+const {searchLibrary}=await import('data:text/javascript;base64,'+Buffer.from(searchBundle.outputFiles[0].contents).toString('base64'))
+test('Search crosses projects, folds accents and opens the exact project resource',async()=>{
+  const project={id:'fixture',name:'Fixture',intro:'Test device',subject:'Bench',serial:'P2',phases:[{title:'Measure',goal:'Check',check:'Fit'}]}
+  const index={...catalog,projects:[project],folders:{...catalog.folders,fixture:{project:'fixture'}}}
+  const book=await readLibrary(new Map([['journal.json',file(JSON.stringify(index))],['fixture/n.md',file('Anomalía')],
+    ['entries/1.md',file('Camera')],['plan.pdf',file('')]]))
+  assert.equal(searchLibrary(book,'fixture anomalia')[0].entry.path,'fixture/n.md')
+  assert.equal(searchLibrary(book,'rolllab plan.pdf')[0].entry,'plan.pdf')
+  assert.equal(searchLibrary(book,'fixture measure')[0].phase,0)
+  assert.deepEqual(searchLibrary(book,'fixture camera'),[])
+})

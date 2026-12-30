@@ -1,9 +1,10 @@
+import {SearchPanel} from './SearchPanel'
 import {Journey,ConceptPlate} from './Journey'
 import {Research} from './Research'
 import type {Summary} from '../archive'
 import {Registers} from './Registers'
-import {useState} from 'react'
-import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
+import {useEffect,useState} from 'react'
+import {Search,ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
 import type {useNotebook} from './Notebook'
 import {Timeline,NoteList} from './Timeline'
 import {Reader,ArchiveView} from './Reader'
@@ -50,6 +51,16 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
   const notes=notebook.book.notes.filter(n=>n.project===project.id)
   const [selection,open]=useState<Note|string>()
   const note=typeof selection==='string'?selection:notebook.book.notes.find(n=>n.path===selection?.path)
+  const [searching,setSearch]=useState(false)
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if(!note&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+        e.preventDefault();setSearch(true)
+      }
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[note])
   const [view,setView]=useState<View>('Overview')
   const [phase,setPhase]=useState(0)
   const {phases}=project
@@ -61,6 +72,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
     <div className="jBar">
       <div className="jBrand"><BookOpen/> Journal
         <select aria-label="Project" value={project.id} onChange={e=>choose(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <button aria-label="Search all projects" title="Search all projects (⌘ K / Ctrl K)" onClick={()=>setSearch(true)}><Search/></button>
       </div>
       {notebook.control}
       <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
@@ -104,6 +116,15 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
       {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}
       {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>
+    {searching&&<SearchPanel book={notebook.book} close={()=>setSearch(false)} select={hit=>{
+      setSearch(false)
+      choose(hit.project)
+      if(hit.phase!==undefined)openPhase(hit.phase)
+      if(hit.entry!==undefined){
+        setView(hit.section==='Experiment'?'Research':hit.section==='File'?'Archive':'Timeline')
+        open(hit.entry)
+      }
+    }}/>}
     {note&&<Reader files={notebook.book.files} entry={note} close={()=>open(undefined)}/>}
   </main>
 }
