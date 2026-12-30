@@ -1,3 +1,4 @@
+import {Registers} from './Registers'
 import {useState} from 'react'
 import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
 import type {useNotebook} from './Notebook'
@@ -8,7 +9,7 @@ import {dependencies,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
-const views=['Overview','Roadmap','Timeline','Archive'] as const
+const views=['Overview','Roadmap','Timeline','Manufacturing','Costs','Archive'] as const
 type View=typeof views[number]
 
 function MapView({project,index,select,notes,open}:{project:Project,index:number,select:(n:number)=>void,notes:Note[],open:(n:Note)=>void}){
@@ -89,6 +90,7 @@ export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
           <NoteList notes={notes.slice(0,3)} open={open}/></section>}
       </>}
       {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={setPhase} notes={notes} open={open}/>}
+      {(view==='Manufacturing'||view==='Costs')&&<Registers book={notebook.book} project={id} view={view}/>}
       {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}
       {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>

@@ -119,3 +119,11 @@ body:has(.jReader[open]){overflow:hidden}
 .jTable th,.jTable td{padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:normal;min-width:105px}
 .jTable th{color:var(--gold);background:#2c241b;position:sticky;top:0}
 .jTable tr:nth-child(even){background:#ffffff04}
+.jRegister p{margin:12px 0}
+.jRegister>div{border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+.jRegister .jGrid h2{display:block;font:44px Georgia,serif;margin:12px 0}
+.jBars{min-width:0}
+.jBars>div{display:flex;align-items:end;gap:3px;overflow:auto;border-bottom:1px solid #73604a;background:repeating-linear-gradient(#ffffff09 0 1px,transparent 1px 32px)}
+.jBars button{background:none;border:none;padding:0;align-items:end;flex:1;min-width:12px;max-width:60px;height:128px}
+.jBars button span{width:100%;background:linear-gradient(#e9b568,#895b23);border-radius:4px 4px 0 0}
+.jBars [aria-pressed=true] span{background:var(--mint)}

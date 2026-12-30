@@ -26,3 +26,20 @@ test('Load only catalogued notes, keeping order, categories, links and project s
 test('An unrelated directory does not open as a notebook',async()=>{
   await assert.rejects(readLibrary(new Map()),/Missing catalog/)
 })
+
+const registers=await build({entryPoints:['src/journal/records.ts'],bundle:true,format:'esm',write:false})
+const {records,spent}=await import('data:text/javascript;base64,'+Buffer.from(registers.outputFiles[0].contents).toString('base64'))
+test('Project registers preserve quoted CSV, filter rows and ignore empty templates',async()=>{
+  const files=new Map([['parts/r.csv',file('project,component,notes\r\nrolllab,"bracket, left","x\ny"\r\nother,cable,ok\n')],
+    ['prints/table.csv',file('part,mass_g\n')]])
+  const data=await records(files,[{folder:'parts',register:'Costs'},{folder:'prints',register:'Manufacturing'}],'rolllab')
+  assert.deepEqual(data.Costs,[{project:'rolllab',component:'bracket, left',notes:'x\ny'}])
+  assert.deepEqual(data.Manufacturing,[])
+})
+test('Keep reused parts, compute, delivery and incomplete prices distinct',()=>{
+  const row={quantity:'3',unit_price_eur:'2.20',shipping_eur:'1.40'}
+  assert.equal(spent(row),8)
+  assert.equal(spent({...row,reused:'yes'}),1.4)
+  assert.equal(spent({compute_eur:'4'}),4)
+  assert.ok(Number.isNaN(spent({quantity:'2'})))
+})
