@@ -1,15 +1,102 @@
-import {useEffect,useRef} from 'react'
-import {X} from 'lucide-react'
+import {useEffect,useRef,useState} from 'react'
+import {ArrowLeft,Download,FileText,Paperclip,X} from 'lucide-react'
 import {dateLabel} from './Timeline'
 import type {Note} from './library'
+import {csvRows} from './csv'
 
-export function Reader({note,close}:{note:Note,close:()=>void}){
+type Files=Map<string,File>
+const image=/\.(png|jpeg|jpg|webp|gif)$/i
+function useURL(file?:File){
+  const [url,set]=useState('')
+  useEffect(()=>{
+    if(!file)return
+    const src=URL.createObjectURL(file)
+    set(src)
+    return ()=>URL.revokeObjectURL(src)
+  },[file])
+  return url
+}
+
+function Inline({text}:{text:string}){
+  return <>{text.split(/(\*\*.+?\*\*)/g).map((part,i)=>i%2?<strong key={i}>{part.slice(2,-2)}</strong>:part)}</>
+}
+
+export function Table({rows}:{rows:string[][]}){
+  if(!rows.length)return null
+  return <div className="jTable" tabIndex={0}><table>
+    <thead><tr>{rows[0].map((cell,i)=><th key={i}>{cell}</th>)}</tr></thead>
+    <tbody>{rows.slice(1).map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}><Inline text={cell}/></td>)}</tr>)}</tbody>
+  </table></div>
+}
+
+function Markdown({text}:{text:string}){
+  // Render text only. Never fetch embedded resources or interpret notebook HTML.
+  return <>{text.replaceAll('\r','').split(/\n\s*\n/).map((block,i)=>{
+    const lines=block.split('\n')
+    if(lines[1]?.match(/^\|\s*:?-+/))return <Table key={i} rows={lines.filter((_,k)=>k!==1).map(s=>s.split('|').slice(1,-1).map(c=>c.trim()))}/>
+    if(/^#{1,3} /.test(block))return <h3 key={i}>{block.replace(/^#+ /,'')}</h3>
+    if(block.startsWith('> '))return <blockquote key={i}>{block.slice(2)}</blockquote>
+    return <p key={i}><Inline text={block}/></p>
+  })}</>
+}
+
+function Attachment({file}:{file:File}){
+  const url=useURL(file)
+  const [text,set]=useState('')
+  const name=file.name
+  useEffect(()=>{
+    if(/\.(md|txt|json|csv)$/i.test(name))file.text().then(set,()=>set('Unable to read this file. Reopen the notebook.'))
+  },[file,name])
+  if(!url)return null
+  return <>
+    <a className="jDownload" href={url} download={name}><Download/> Save {name}</a>
+    {image.test(name)?<img src={url} alt={name}/>:
+      /\.(mp4|webm|mov)$/i.test(name)?<video controls src={url}/>:
+      /\.pdf$/i.test(name)&&file.type==='application/pdf'?<iframe title={name} src={url}/>:
+      /\.csv$/i.test(name)?<Table rows={csvRows(text)}/>:
+      /\.md$/i.test(name)?<Markdown text={text}/>:
+      /\.(json|txt)$/i.test(name)?<pre>{text}</pre>:
+      <p>Save the original to view this format in its native application.</p>}
+  </>
+}
+
+function Tile({path,file,show}:{path:string,file?:File,show:()=>void}){
+  const url=useURL(image.test(path)?file:undefined)
+  return <button disabled={!file} onClick={show}>
+    {url?<img alt="" loading="lazy" src={url}/>:<FileText/>}
+    <span>{path.split('/').pop()}<small>{file?Math.ceil(file.size/1024)+' KB':'Unavailable'}</small></span>
+  </button>
+}
+
+export function ArchiveView({notes,files,show}:{notes:Note[],files:Files,show:(path:string)=>void}){
+  const [query,search]=useState('')
+  const paths=[...new Set(notes.flatMap(n=>n.attachments))]
+  const matches=paths.filter(p=>p.toLowerCase().includes(query.toLowerCase()))
+  return <section className="panel">
+    <div className="jFilters"><h2><Paperclip/> Project archive</h2>
+      <label><input type="search" placeholder="Find an attachment" value={query} onChange={e=>search(e.target.value)}/></label>
+      <small>{matches.length} files</small></div>
+    {!matches.length&&<p>{paths.length?'No matching files.':'No attachments in this project. Open a notebook with linked files to browse them here.'}</p>}
+    <div className="jTiles">{matches.map(path=><Tile key={path} path={path} file={files.get(path)} show={()=>show(path)}/>)}</div>
+  </section>
+}
+
+export function Reader({entry,files,close}:{entry:Note|string,files:Files,close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null)
+  const [path,show]=useState(typeof entry==='string'?entry:'')
+  const note=typeof entry==='string'?undefined:entry
+  const file=files.get(path)
+  const title=file?.name??note?.title??'File unavailable'
   useEffect(()=>{ref.current?.showModal()},[])
-  return <dialog className="jReader" ref={ref} aria-label={note.title} onClose={close}>
-    <div className="row"><span className="jCode">{dateLabel(note.date)}　/　{note.kind}</span>
+  useEffect(()=>{ref.current?.scrollTo(0,0)},[path])
+  return <dialog className="jReader" ref={ref} aria-label={title} onClose={close}>
+    <div className="row">{path&&note?<button onClick={()=>show('')}><ArrowLeft/> Entry</button>:
+      <span className="jCode">{note?dateLabel(note.date)+'　/　'+note.kind:'Archive'}</span>}
       <button className="square" aria-label="Close reader" onClick={()=>ref.current?.close()}><X/></button></div>
-    <h2>{note.title}</h2>
-    {note.body.split(/\n\n+/).map((text,i)=><p key={i}>{text}</p>)}
+    <h2>{title}</h2>
+    {file?<Attachment file={file}/>:note&&<>
+      <div className="jTiles">{note.attachments.map(a=><Tile key={a} path={a} file={files.get(a)} show={()=>show(a)}/>)}</div>
+      <Markdown text={note.body}/>
+    </>}
   </dialog>
 }

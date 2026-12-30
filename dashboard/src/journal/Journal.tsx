@@ -2,13 +2,13 @@ import {useState} from 'react'
 import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
 import type {useNotebook} from './Notebook'
 import {Timeline,NoteList} from './Timeline'
-import {Reader} from './Reader'
+import {Reader,ArchiveView} from './Reader'
 import type {Note} from './library'
 import {dependencies,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
-const views=['Overview','Roadmap','Timeline'] as const
+const views=['Overview','Roadmap','Timeline','Archive'] as const
 type View=typeof views[number]
 
 function MapView({project,index,select,notes,open}:{project:Project,index:number,select:(n:number)=>void,notes:Note[],open:(n:Note)=>void}){
@@ -40,7 +40,7 @@ export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
   const [id,setProject]=useState(projects[0].id)
   const project=projects.find(p=>p.id===id)??projects[0]
   const notes=notebook.book.notes.filter(n=>n.project===project.id)
-  const [note,open]=useState<Note>()
+  const [note,open]=useState<Note|string>()
   const [view,setView]=useState<View>('Overview')
   const [phase,setPhase]=useState(0)
   const {phases}=project
@@ -89,8 +89,9 @@ export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
           <NoteList notes={notes.slice(0,3)} open={open}/></section>}
       </>}
       {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={setPhase} notes={notes} open={open}/>}
+      {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}
       {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>
-    {note&&<Reader note={note} close={()=>open(undefined)}/>}
+    {note&&<Reader files={notebook.book.files} entry={note} close={()=>open(undefined)}/>}
   </main>
 }
