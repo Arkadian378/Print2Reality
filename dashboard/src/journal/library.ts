@@ -1,3 +1,4 @@
+import {experiments,type Study} from './experiments'
 import type {Ledger} from './records'
 import {projects,type Project} from './projects'
 
@@ -6,10 +7,11 @@ export type Note={
   project:string, attachments:string[], research:boolean
 }
 export type Library={
-  ledgers:Ledger[], projects:Project[], notes:Note[], files:Map<string,File>, missing:string[]
+  studies:Study[], ledgers:Ledger[], projects:Project[], notes:Note[], files:Map<string,File>, missing:string[]
 }
-export const empty:Library={ledgers:[],projects,notes:[],files:new Map(),missing:[]}
+export const empty:Library={studies:[],ledgers:[],projects,notes:[],files:new Map(),missing:[]}
 type Catalog={
+  experiments?:string[]
   ledgers?:Ledger[]
   projects?:Project[]
   folders:Record<string,{project:string,research?:boolean}>
@@ -72,5 +74,5 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
     notes.push(note)
   }
   notes.sort((a,b)=>b.date.localeCompare(a.date)||b.path.localeCompare(a.path,undefined,{numeric:true}))
-  return {ledgers:catalog.ledgers??[],projects:[...book.values()],notes,files,missing:[...missing]}
+  return {studies:await experiments(files,catalog.experiments??[]),ledgers:catalog.ledgers??[],projects:[...book.values()],notes,files,missing:[...missing]}
 }

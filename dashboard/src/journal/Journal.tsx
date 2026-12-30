@@ -1,3 +1,5 @@
+import {Research} from './Research'
+import type {Summary} from '../archive'
 import {Registers} from './Registers'
 import {useState} from 'react'
 import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
@@ -9,7 +11,7 @@ import {dependencies,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
-const views=['Overview','Roadmap','Timeline','Manufacturing','Costs','Archive'] as const
+const views=['Overview','Roadmap','Timeline','Research','Manufacturing','Costs','Archive'] as const
 type View=typeof views[number]
 
 function MapView({project,index,select,notes,open}:{project:Project,index:number,select:(n:number)=>void,notes:Note[],open:(n:Note)=>void}){
@@ -36,7 +38,7 @@ function MapView({project,index,select,notes,open}:{project:Project,index:number
   </div>
 }
 
-export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
+export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNotebook>,runs:Summary[],play:(id:number)=>void}){
   const {projects}=notebook.book
   const [id,setProject]=useState(projects[0].id)
   const project=projects.find(p=>p.id===id)??projects[0]
@@ -91,6 +93,7 @@ export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
       </>}
       {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={setPhase} notes={notes} open={open}/>}
       {(view==='Manufacturing'||view==='Costs')&&<Registers book={notebook.book} project={id} view={view}/>}
+      {view==='Research'&&<Research key={id} book={notebook.book} project={id} notes={notes} open={open} runs={runs} play={play}/>}
       {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}
       {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>

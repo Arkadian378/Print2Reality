@@ -6,7 +6,7 @@ import {csvRows} from './csv'
 
 type Files=Map<string,File>
 const image=/\.(png|jpeg|jpg|webp|gif)$/i
-function useURL(file?:File){
+export function useURL(file?:File){
   const [url,set]=useState('')
   useEffect(()=>{
     if(!file)return

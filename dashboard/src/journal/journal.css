@@ -127,3 +127,9 @@ body:has(.jReader[open]){overflow:hidden}
 .jBars button{background:none;border:none;padding:0;align-items:end;flex:1;min-width:12px;max-width:60px;height:128px}
 .jBars button span{width:100%;background:linear-gradient(#e9b568,#895b23);border-radius:4px 4px 0 0}
 .jBars [aria-pressed=true] span{background:var(--mint)}
+.jSub{margin:28px 0 16px}
+.jTrace video{display:block;width:100%;max-height:40vh}
+.jTrace>svg{display:block;background:repeating-linear-gradient(#ffffff09 0 1px,transparent 1px 32px);width:100%;max-height:280px;margin:12px auto}
+.jTrace input{width:100%}
+.jActions select{max-width:100%}
+.jRegister>.jTrace:empty{display:none}

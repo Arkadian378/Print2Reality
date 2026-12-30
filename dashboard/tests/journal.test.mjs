@@ -43,3 +43,20 @@ test('Keep reused parts, compute, delivery and incomplete prices distinct',()=>{
   assert.equal(spent({compute_eur:'4'}),4)
   assert.ok(Number.isNaN(spent({quantity:'2'})))
 })
+
+const analysisBundle=await build({entryPoints:['src/journal/experiments.ts'],bundle:true,format:'esm',write:false})
+const {samples,atTime,experiments}=await import('data:text/javascript;base64,'+Buffer.from(analysisBundle.outputFiles[0].contents).toString('base64'))
+test('Ignore experiment templates and retain recorded source',async()=>{
+  const files=new Map([['trials/template.json',file('{"id":null}')],
+    ['trials/test.json',file('{"id":"test","project":"fixture","source":"demo"}')]])
+  const studies=await experiments(files,['trials'])
+  assert.equal(studies.length,1)
+  assert.equal(studies[0].record.source,'demo')
+})
+test('Synchronize only on monotonic seconds, including irregular recordings',()=>{
+  const {time,signals}=samples('source,time_s,error_mm\ndemo,2,4\ndemo,2.1,3\ndemo,2.8,-1')
+  assert.deepEqual(signals,[{key:'error_mm',values:[4,3,-1]}])
+  assert.equal(atTime(time.values,2.7),1)
+  assert.equal(atTime(time.values,2.8),2)
+  assert.equal(samples('time_s,x\n2,1\n1,2').time,undefined)
+})

@@ -142,7 +142,7 @@ function App(){
     try{
       const run=await readRun(id)
       if(!run)throw Error()
-      setReplay(run);cursor.current=0;setSample(run.samples[0]);setPage('Workbench');setPaused(false)
+      setReplay(run);cursor.current=0;setSample(run.samples[0]);setPage('Workbench');history.replaceState(null,'',location.pathname+location.search);setPaused(false)
     }catch{saveError()}
   }
   function leaveReplay(){
@@ -160,7 +160,7 @@ function App(){
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Journal'?<Journal key={Number(notebook.connected)} notebook={notebook}/>:<main className="wrap">
+    {page==='Journal'?<Journal key={Number(notebook.connected)} notebook={notebook} runs={runs} play={playRun}/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
         <div className="tools">
