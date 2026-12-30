@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useRef,useState} from 'react'
-import {LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen,Save,
+import {House,LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen,Save,
   Play, Pause, RotateCcw, Zap, Download, CircleHelp, X, Trash2,
   Timer, Boxes, Crosshair, Check} from 'lucide-react'
 import {controllers,tasks,initial,hz,preview,type Settings} from './model'
@@ -10,8 +10,11 @@ import './style.css'
 import {useNotebook} from './journal/Notebook'
 import {Journal} from './journal/Journal'
 
-const tabs=['Workbench','Telemetry','Runs','Journal'] as const
-const icons=[LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen]
+import {Hub} from './labs/Hub'
+import './labs/labs.css'
+
+const tabs=['Home','Workbench','Telemetry','Runs','Journal'] as const
+const icons=[House,LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen]
 const cap=hz*600
 function stamp(t:number) {
   const pad=(v:number)=>String(Math.floor(v)).padStart(2,'0')
@@ -66,8 +69,21 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
 }
 
 function App(){
-  const [page,setPage]=useState<typeof tabs[number]>(location.hash==='#journal'?'Journal':'Workbench')
-  const notebook=useNotebook(page==='Journal')
+  type Page=typeof tabs[number]
+  const route=()=>tabs.find(t=>'#'+t.toLowerCase()===location.hash)??'Home'
+  const [page,setPage]=useState<Page>(route)
+  const [project,selectProject]=useState('rolllab')
+  function navigate(tab:Page){
+    setPage(tab)
+    location.hash=tab.toLowerCase()
+    window.scrollTo(0,0)
+  }
+  useEffect(()=>{
+    const sync=()=>setPage(route())
+    window.addEventListener('hashchange',sync)
+    return ()=>window.removeEventListener('hashchange',sync)
+  },[])
+  const notebook=useNotebook(page==='Journal'||page==='Home')
   const [settings,setSettings]=useState(initial)
   const [paused,setPaused]=useState(false)
   const [speed,setSpeed]=useState(1)
@@ -97,7 +113,7 @@ function App(){
   },[notice])
   useEffect(()=>{if(help)dialog.current?.showModal()},[help])
   useEffect(()=>{
-    if(paused||page==='Journal')return
+    if(paused||page==='Journal'||page==='Home')return
     let frame=0,previous=performance.now(),carry=0
     function tick(now:number){
       carry+=Math.min(.2,(now-previous)/1000)*speed*hz
@@ -142,7 +158,7 @@ function App(){
     try{
       const run=await readRun(id)
       if(!run)throw Error()
-      setReplay(run);cursor.current=0;setSample(run.samples[0]);setPage('Workbench');history.replaceState(null,'',location.pathname+location.search);setPaused(false)
+      setReplay(run);cursor.current=0;setSample(run.samples[0]);navigate('Workbench');setPaused(false)
     }catch{saveError()}
   }
   function leaveReplay(){
@@ -153,14 +169,15 @@ function App(){
       <Brand/>
       <nav>{tabs.map((tab,i)=>{
         const Icon=icons[i]
-        return <button key={tab} onClick={()=>{setPage(tab);history.replaceState(null,'',tab==='Journal'?'#journal':location.pathname+location.search)}} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
+        return <button key={tab} onClick={()=>navigate(tab)} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
       })}</nav>
-      {page==='Journal'?<span className="serial">PROJECT JOURNAL</span>:<div className="tools">
+      {page==='Home'?<span className="serial">PROJECT HUB</span>:page==='Journal'?<span className="serial">PROJECT JOURNAL</span>:<div className="tools">
         <span className="source"><i/>{replay?'Demo replay':'Simulated data'}</span>
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Journal'?<Journal key={Number(notebook.connected)} notebook={notebook} runs={runs} play={playRun}/>:<main className="wrap">
+    {page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={id=>{selectProject(id);navigate('Journal')}}/>:
+    page==='Journal'?<Journal initialProject={project} key={Number(notebook.connected)} notebook={notebook} runs={runs} play={playRun}/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
         <div className="tools">

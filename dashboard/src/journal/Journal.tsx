@@ -45,10 +45,11 @@ function MapView({project,index,select,notes,open}:{project:Project,index:number
   </div>
 }
 
-export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNotebook>,runs:Summary[],play:(id:number)=>void}){
+export function Journal({notebook,runs,play,initialProject}:{initialProject?:string,notebook:ReturnType<typeof useNotebook>,runs:Summary[],play:(id:number)=>void}){
   const {projects}=notebook.book
-  const [id,setProject]=useState(projects[0].id)
-  const project=projects.find(p=>p.id===id)??projects[0]
+  const [selectedId,setProject]=useState(initialProject??projects[0].id)
+  const project=projects.find(p=>p.id===selectedId)??projects[0]
+  const id=project.id
   const notes=notebook.book.notes.filter(n=>n.project===project.id)
   const [selection,open]=useState<Note|string>()
   const note=typeof selection==='string'?selection:notebook.book.notes.find(n=>n.path===selection?.path)
