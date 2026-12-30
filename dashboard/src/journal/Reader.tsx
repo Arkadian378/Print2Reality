@@ -68,14 +68,39 @@ function Tile({path,file,show}:{path:string,file?:File,show:()=>void}){
   </button>
 }
 
+function Compare({paths,files}:{paths:string[],files:Files}){
+  const [left,first]=useState(paths[0])
+  const [right,second]=useState(paths[1])
+  const [split,move]=useState(50)
+  const before=useURL(files.get(left)),after=useURL(files.get(right))
+  return <section className="jCompare">
+    <div className="jActions">{[left,right].map((path,i)=>
+      <select key={i} aria-label={i?'Right revision':'Left revision'} value={path} onChange={e=>(i?second:first)(e.target.value)}>
+        {paths.map(p=><option key={p} value={p}>{p}</option>)}
+      </select>)}
+    </div>
+    <div className="jDiff">
+      {after&&<img src={after} alt={right}/>}
+      {before&&<img src={before} alt={left} style={{clipPath:'inset(0 '+(100-split)+'% 0 0)'}}/>}
+      <span style={{left:split+'%'}}/>
+      <input aria-label="Reveal left revision" type="range" min="0" max="100" value={split} onChange={e=>move(Number(e.target.value))}/>
+    </div>
+    <small>Drag the divider or use the arrow keys to compare images.</small>
+  </section>
+}
+
 export function ArchiveView({notes,files,show}:{notes:Note[],files:Files,show:(path:string)=>void}){
   const [query,search]=useState('')
   const paths=[...new Set(notes.flatMap(n=>n.attachments))]
+  const revisions=paths.filter(p=>files.has(p)&&image.test(p)&&!p.endsWith('.gif'))
+  const [compare,toggle]=useState(false)
   const matches=paths.filter(p=>p.toLowerCase().includes(query.toLowerCase()))
   return <section className="panel">
     <div className="jFilters"><h2><Paperclip/> Project archive</h2>
       <label><input type="search" placeholder="Find an attachment" value={query} onChange={e=>search(e.target.value)}/></label>
+      {revisions.length>1&&<button aria-pressed={compare} onClick={()=>toggle(!compare)}>{compare?'Close comparison':'Compare revisions'}</button>}
       <small>{matches.length} files</small></div>
+    {compare&&revisions.length>1&&<Compare paths={revisions} files={files}/>}
     {!matches.length&&<p>{paths.length?'No matching files.':'No attachments in this project. Open a notebook with linked files to browse them here.'}</p>}
     <div className="jTiles">{matches.map(path=><Tile key={path} path={path} file={files.get(path)} show={()=>show(path)}/>)}</div>
   </section>
