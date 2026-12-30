@@ -9,7 +9,8 @@ Use Node.js 20.15+ and npm from this directory. Run `npm ci` once for a fresh ch
 | Command | Purpose |
 | --- | --- |
 | `npm run typecheck` | Check strict TypeScript types |
-| `npm test` | Check repeatability, limits, PID response and CSV fields |
+| `npm test` | Run model and journal tests |
+| `npm run test:visual` | Build and check the journal in an isolated headless Chrome profile at five viewport widths. Requires Google Chrome. Screenshots go to `node_modules/.screenshots/` and use synthetic data. |
 | `npm run build` | Generate a static bundle in dist/ |
 
 ## Compare the model with a camera
@@ -49,7 +50,12 @@ Choose **Journal** or open [the journal directly](http://127.0.0.1:4173/#journal
 
 ### Read a notebook on your device
 
-Use **Open notebook** and select a dedicated folder containing `journal.json`. The app reads files in the browser. Refresh reloads changes, or asks for a fresh folder selection in browsers without directory handles. Disconnect releases the notebook from the app. A page reload also starts disconnected. Keep the originals separately. The app does not upload, publish or persist a copy of the folder.
+Use **Open notebook** and select a dedicated folder containing `journal.json`. Use the same browser profile and URL on subsequent visits. The app reads the originals on your device and never publishes them.
+
+- **Auto-refresh** means the app can read the directory directly. On supported browsers, IndexedDB remembers the read-only folder handle. Opening Journal checks permission before restoring it. If access has expired, select **Reconnect**. **Disconnect** forgets the saved handle. You can also revoke access in your browser settings.
+- While Journal is visible, the app checks filenames, sizes and modification times every five seconds and when the window regains focus. A failed read leaves the previous version visible while it retries. Use **Refresh notebook** to force a full read.
+- **Live this session** means the browser cannot store the handle. **Snapshot** means it cannot watch the folder. Reselect the folder to read changes in snapshot mode. For automatic updates use a browser with directory handles on the local dashboard URL.
+- Press **⌘ K** or **Ctrl K**, or select the search icon beside the project name. Search across projects, milestones, note text, filenames and experiment records. Select any result to open it. Attachment contents are outside the search index.
 
 The following minimal example adds all Markdown files directly inside a folder named `entries`. Each file can start with a heading such as `# 2026-01-01 · Bench notes`. Metadata is optional for individual entries. Use paths relative to the selected folder with forward slashes.
 
@@ -62,6 +68,7 @@ The following minimal example adds all Markdown files directly inside a folder n
   "entries": {
     "entries/example.md": {
       "phase": 9,
+      "phaseState": "Prototype",
       "kind": "Interface",
       "attachments": ["media/view.png"]
     }
@@ -75,6 +82,8 @@ The following minimal example adds all Markdown files directly inside a folder n
 ```
 
 - **Timeline** searches headings, dates, text and filenames. Use category and milestone filters together. **Archive** groups linked files and compares still images with a movable divider. Markdown, CSV, text, JSON and browser-supported images, videos and PDFs have inline readers. Save other formats for their native applications.
+- **Excel** previews XLSX files up to 16 MiB with a 24 MiB limit on expanded worksheet data. Choose a sheet to inspect up to 500 populated rows and the first 64 columns. The viewer shows stored values or formula text without running calculations or loading external references. Dates may appear as serial numbers.
+- **STL** previews ASCII and binary meshes up to 32 MiB in WebGL. Drag to orbit, scroll to zoom, switch to wireframe or reset the view. Bounds reflect the original coordinates. STL carries no unit declaration.
 - **Research** separates research entries from experiment records. Each JSON record in a trial folder needs a project and a unique nonempty ID. Include `source`, `controller`, `seed` and scalar `metrics` with units in their names. Use `runId` for a RollLab demo saved in this browser origin. Put linked media in the trial folder and set `telemetry` and `video` to folder-relative paths from the notebook root. CSV signals must be numeric. Use a monotonic seconds column named `time_s`, `t_s` or `t`. Only supply `videoOffsetSeconds` when measured. Telemetry time equals video time plus this offset. Without it, playback is independent.
 - **Manufacturing** reads CSV rows including `date,part,revision,mass_g,outcome`. Keep failures in the register. **Costs** reads `date,component,quantity,unit_price_eur,shipping_eur,reused,compute_eur`. Enter actual purchases only. Reused parts marked yes, true or 1 add no purchase cost. Charge each delivery once. A CSV project column overrides the register default.
-- To add projects, supply a `projects` array matching the Project type in [projects.ts](src/journal/projects.ts). Assign a folder or individual entry to the project ID. The first phase has index zero. A phase depends on its predecessor unless its `requires` array overrides this. Mark finished phases as `Complete`.
+- To add projects, supply a `projects` array matching the Project type in [projects.ts](src/journal/projects.ts). Assign a folder or individual entry to the project ID. The first phase has index zero. A phase depends on its predecessor unless its `requires` array overrides this. Only explicit `Complete` states count toward progress. To change a phase, add `phase` and `phaseState` to an entry. The newest dated status for that project and phase takes precedence, with higher numbered filenames first on the same day. Ordinary notes leave the state unchanged. A new review can reopen a phase. The next milestone is the first unfinished one whose dependencies are complete.
