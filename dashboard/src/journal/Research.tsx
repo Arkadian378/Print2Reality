@@ -16,7 +16,10 @@ function Trace({study,files}:{study:Study,files:Map<string,File>}){
   const [index,focus]=useState(0)
   const [error,fail]=useState(false)
   useEffect(()=>{
-    if(file)file.text().then(text=>set(samples(text)),()=>fail(true))
+    let active=true
+    select(0);focus(0);fail(false);set({signals:[],time:undefined})
+    if(file)file.text().then(text=>{if(active)set(samples(text))},()=>{if(active)fail(true)})
+    return ()=>{active=false}
   },[file])
   const {signals,time}=trace
   const signal=signals[column]

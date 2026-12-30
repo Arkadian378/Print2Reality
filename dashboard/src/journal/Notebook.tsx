@@ -10,7 +10,7 @@ export function useNotebook(){
   const input=useRef<HTMLInputElement>(null)
   const picker=(window as Window & {showDirectoryPicker?:()=>Promise<Folder>}).showDirectoryPicker
   async function load(refresh=false,snapshot?:File[]){
-    if(!picker&&!snapshot){input.current?.click();return}
+    if((!picker||(refresh&&!handle.current))&&!snapshot){input.current?.click();return}
     setBusy(true);setError('')
     try{
       const dir=snapshot?null:refresh?handle.current:await picker!.call(window)
@@ -35,7 +35,7 @@ export function useNotebook(){
         handle.current=null;setBook(empty);setError('')
       }}><Unplug/></button></>:
       <button disabled={busy} onClick={()=>load()}><FolderOpen/>{busy?'Opening…':'Open notebook'}</button>}
-    {error&&<p role="alert">{error}</p>}
+    {error&&<p role="alert">{error} {picker&&<button onClick={()=>input.current?.click()}>Select folder snapshot</button>}</p>}
     {!!book.missing.length&&<p role="status">{book.missing.length} missing attachments</p>}
   </div>
   return {book,control,connected}

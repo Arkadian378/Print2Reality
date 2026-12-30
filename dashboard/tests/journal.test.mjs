@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 
 const bundle=await build({entryPoints:['src/journal/library.ts'],bundle:true,format:'esm',write:false})
-const {readLibrary,matching}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+const {readLibrary,matching,collect}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
 const catalog={folders:{entries:{project:'rolllab'},studies:{project:'rolllab',research:true}},
   entries:{'entries/1.md':{phase:0,attachments:['plan.pdf']}}}
 const file=body=>new File([body],'note')
@@ -59,4 +59,22 @@ test('Synchronize only on monotonic seconds, including irregular recordings',()=
   assert.equal(atTime(time.values,2.7),1)
   assert.equal(atTime(time.values,2.8),2)
   assert.equal(samples('time_s,x\n2,1\n1,2').time,undefined)
+})
+
+test('Directory handles skip unrelated files and directories',async()=>{
+  const index={getFile:async()=>file(JSON.stringify(catalog))}
+  const dir={
+    async getFileHandle(){return index},
+    async *values(){
+      yield {kind:'file',name:'other.pdf',getFile(){assert.fail('unrelated file')}}
+      yield {kind:'directory',name:'unrelated',values(){assert.fail('unrelated folder')}}
+      yield {kind:'file',name:'plan.pdf',getFile:async()=>file('linked')}
+    }
+  }
+  assert.deepEqual([...(await collect(dir)).keys()],['journal.json','plan.pdf'])
+})
+
+test('Reject invalid projects before rendering the notebook',async()=>{
+  const invalid=JSON.stringify({...catalog,projects:[{id:'sample',phases:[]}]})
+  await assert.rejects(readLibrary(new Map([['journal.json',file(invalid)]])),/Invalid project/)
 })

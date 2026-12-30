@@ -48,7 +48,8 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
   const [view,setView]=useState<View>('Overview')
   const [phase,setPhase]=useState(0)
   const {phases}=project
-  const current=Math.max(0,phases.findIndex(p=>p.state!=='Complete'))
+  const next=phases.findIndex(p=>p.state!=='Complete')
+  const current=next<0?phases.length-1:next
   function openPhase(i:number){setPhase(i);setView('Roadmap');window.scrollTo(0,0)}
   function choose(id:string){setProject(id);setView('Overview');setPhase(0);window.scrollTo(0,0)}
   return <main className="wrap journal">
@@ -79,12 +80,12 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
             </button>)}</div>
         </section>
         <div className="jGrid">
-          <section className="panel"><h2><Milestone/> Current milestone</h2>
+          <section className="panel"><h2><Milestone/> {next<0?'Final milestone':'Current milestone'}</h2>
             <button className="jLink" onClick={()=>openPhase(current)}>M{current} · {phases[current].title}<ChevronRight/></button>
             <p>{phases[current].check}</p>
           </section>
           <section className="panel"><h2><Layers3/> Milestone status</h2>
-            {phases.map((p,i)=>p.state&&p.state!=='Complete'&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state}</small></button>)}
+            {phases.map((p,i)=>(p.state||i===current)&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state??'Planned'}</small></button>)}
           </section>
         </div>
         {!!notes.length&&<section className="panel jLatest"><div className="row"><h2><BookOpen/> Latest entries</h2>

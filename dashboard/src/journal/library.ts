@@ -42,14 +42,28 @@ export function matching(notes:Note[],query:string,kind:string,phase:string){
 export type Folder=FileSystemDirectoryHandle & {values():AsyncIterableIterator<FileSystemHandle>}
 export async function collect(folder:Folder){
   const files=new Map<string,File>()
+  const index=await (await folder.getFileHandle('journal.json')).getFile()
+  files.set('journal.json',index)
+  const catalog:Catalog=JSON.parse(await index.text())
+  const attachments=new Set(Object.values(catalog.entries??{}).flatMap(n=>n.attachments??[]))
+  const ledgers=(catalog.ledgers??[]).map(l=>l.folder+'/')
+  const trials=(catalog.experiments??[]).map(f=>f+'/')
+  const roots=[...Object.keys(catalog.folders).map(f=>f+'/'),...ledgers,...trials,...attachments]
   async function visit(dir:Folder,prefix:string){
     for await(const item of dir.values()){
       if(item.name.startsWith('.')||item.name==='node_modules')continue
-      if(item.kind==='directory')await visit(item as Folder,prefix+item.name+'/')
-      else files.set(prefix+item.name,await (item as FileSystemFileHandle).getFile())
+      const path=prefix+item.name
+      if(item.kind==='directory'){
+        const sub=path+'/'
+        if(roots.some(r=>r.startsWith(sub))||[...ledgers,...trials].some(r=>sub.startsWith(r)))await visit(item as Folder,sub)
+      }else if(attachments.has(path)||
+        (Object.hasOwn(catalog.folders,prefix.slice(0,-1))&&path.endsWith('.md'))||
+        (ledgers.some(r=>path.startsWith(r))&&path.endsWith('.csv'))||
+        (trials.some(r=>path.startsWith(r))&&/\.(json|csv|mp4|mov|webm)$/i.test(path))){
+        files.set(path,await (item as FileSystemFileHandle).getFile())
+      }
     }
   }
-  await folder.getFileHandle('journal.json')
   await visit(folder,'')
   return files
 }
@@ -58,9 +72,13 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
   const index=files.get('journal.json')
   if(!index)throw Error('Missing catalog')
   const catalog:Catalog=JSON.parse(await index.text())
+  if(!catalog.folders||typeof catalog.folders!=='object'||Array.isArray(catalog.folders))throw Error('Missing folders')
   const book=new Map(projects.map(p=>[p.id,p]))
   for(const p of catalog.projects??[]){
-    if(!p.id||!p.name||!p.phases?.length||p.phases.some(phase=>!phase.title||phase.requires?.some(i=>!p.phases[i])))throw Error('Invalid project')
+    if(![p.id,p.name,p.serial,p.subject,p.intro].every(v=>typeof v==='string'&&v)||
+      !p.phases?.length||p.phases.some(phase=>
+        ![phase.title,phase.goal,phase.check,phase.state??''].every(v=>typeof v==='string')||
+        phase.requires?.some(i=>!Number.isInteger(i)||!p.phases[i])))throw Error('Invalid project')
     book.set(p.id,p)
   }
   const notes:Note[]=[]
@@ -69,7 +87,10 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
     const folder=catalog.folders[path.slice(0,path.lastIndexOf('/'))]
     if(!folder||!path.endsWith('.md'))continue
     const note=parseNote(path,await file.text(),folder,catalog.entries?.[path])
-    if(!book.has(note.project))throw Error('Unknown project')
+    const project=book.get(note.project)
+    if(!project||!Array.isArray(note.attachments)||!note.attachments.every(a=>typeof a==='string')||
+      ![note.title,note.kind,note.date].every(v=>typeof v==='string')||
+      (note.phase!==undefined&&(!Number.isInteger(note.phase)||!project.phases[note.phase])))throw Error('Invalid entry')
     for(const a of note.attachments)if(!files.has(a))missing.add(a)
     notes.push(note)
   }

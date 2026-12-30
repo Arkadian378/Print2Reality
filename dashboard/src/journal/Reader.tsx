@@ -9,7 +9,7 @@ const image=/\.(png|jpeg|jpg|webp|gif)$/i
 export function useURL(file?:File){
   const [url,set]=useState('')
   useEffect(()=>{
-    if(!file)return
+    if(!file){set('');return}
     const src=URL.createObjectURL(file)
     set(src)
     return ()=>URL.revokeObjectURL(src)
