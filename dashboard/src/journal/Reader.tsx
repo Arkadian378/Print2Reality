@@ -1,3 +1,4 @@
+import {WorkbookView} from './WorkbookView'
 import {useURL} from './media'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Download,FileText,Paperclip,X} from 'lucide-react'
@@ -40,7 +41,8 @@ function Attachment({file}:{file:File}){
   if(!url)return null
   return <>
     <a className="jDownload" href={url} download={name}><Download/> Save {name}</a>
-    {image.test(name)?<img src={url} alt={name}/>:
+    {/\.xlsx$/i.test(name)?<WorkbookView file={file}/>:
+      image.test(name)?<img src={url} alt={name}/>:
       /\.(mp4|webm|mov)$/i.test(name)?<video controls src={url}/>:
       /\.pdf$/i.test(name)&&file.type==='application/pdf'?<iframe title={name} src={url}/>:
       /\.csv$/i.test(name)?<Table rows={csvRows(text)}/>:

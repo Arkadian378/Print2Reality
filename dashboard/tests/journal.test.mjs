@@ -131,3 +131,14 @@ test('Search crosses projects, folds accents and opens the exact project resourc
   assert.equal(searchLibrary(book,'fixture measure')[0].phase,0)
   assert.deepEqual(searchLibrary(book,'fixture camera'),[])
 })
+
+const sheetBundle=await build({entryPoints:['src/journal/workbook.ts'],bundle:true,format:'esm',write:false})
+const {columnIndex,columnName,workbook}=await import('data:text/javascript;base64,'+Buffer.from(sheetBundle.outputFiles[0].contents).toString('base64'))
+test('Keep spreadsheet coordinates aligned across sparse and multi-letter columns',()=>{
+  for(const col of [0,5,25,26,63,701,16383])assert.equal(columnIndex(columnName(col)+'14'),col)
+  assert.equal(columnIndex('AB3'),27)
+  assert.equal(columnIndex('!'),-1)
+})
+test('Reject invalid workbooks without loading external data',async()=>{
+  await assert.rejects(workbook(file('not a workbook')))
+})
