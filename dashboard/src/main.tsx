@@ -7,6 +7,7 @@ import {controllers,tasks,initial,hz,preview,type Settings} from './model'
 import {listRuns,readRun,saveRun,deleteRun,download,type Run,type Summary} from './archive'
 import {ChartPanel,Metrics,Twin,keys,type Signal} from './views'
 import './style.css'
+import {useNotebook} from './journal/Notebook'
 import {Journal} from './journal/Journal'
 
 const tabs=['Workbench','Telemetry','Runs','Journal'] as const
@@ -65,6 +66,7 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
 }
 
 function App(){
+  const notebook=useNotebook()
   const [page,setPage]=useState<typeof tabs[number]>(location.hash==='#journal'?'Journal':'Workbench')
   const [settings,setSettings]=useState(initial)
   const [paused,setPaused]=useState(false)
@@ -158,7 +160,7 @@ function App(){
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Journal'?<Journal/>:<main className="wrap">
+    {page==='Journal'?<Journal key={Number(notebook.connected)} notebook={notebook}/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
         <div className="tools">

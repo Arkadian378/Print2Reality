@@ -1,13 +1,17 @@
 import {useState} from 'react'
 import {ArrowRight,ChevronRight,Milestone,BookOpen,Layers3,Waypoints} from 'lucide-react'
-import {projects,dependencies,type Project} from './projects'
+import type {useNotebook} from './Notebook'
+import {Timeline,NoteList} from './Timeline'
+import {Reader} from './Reader'
+import type {Note} from './library'
+import {dependencies,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
-const views=['Overview','Roadmap'] as const
+const views=['Overview','Roadmap','Timeline'] as const
 type View=typeof views[number]
 
-function MapView({project,index,select}:{project:Project,index:number,select:(n:number)=>void}){
+function MapView({project,index,select,notes,open}:{project:Project,index:number,select:(n:number)=>void,notes:Note[],open:(n:Note)=>void}){
   const {phases}=project
   const phase=phases[index]
   const needs=dependencies(phases,index)
@@ -26,12 +30,17 @@ function MapView({project,index,select}:{project:Project,index:number,select:(n:
         {index>0&&<button onClick={()=>select(index-1)}>Previous</button>}
         {index<phases.length-1&&<button onClick={()=>select(index+1)}>Next milestone <ArrowRight/></button>}
       </div>
+      <NoteList notes={notes.filter(n=>n.phase===index)} open={open}/>
     </article>
   </div>
 }
 
-export function Journal(){
-  const [project,setProject]=useState(projects[0])
+export function Journal({notebook}:{notebook:ReturnType<typeof useNotebook>}){
+  const {projects}=notebook.book
+  const [id,setProject]=useState(projects[0].id)
+  const project=projects.find(p=>p.id===id)??projects[0]
+  const notes=notebook.book.notes.filter(n=>n.project===project.id)
+  const [note,open]=useState<Note>()
   const [view,setView]=useState<View>('Overview')
   const [phase,setPhase]=useState(0)
   const {phases}=project
@@ -41,11 +50,12 @@ export function Journal(){
     <div className="jBar">
       <div className="jBrand"><BookOpen/> Journal
         <select aria-label="Project" value={project.id} onChange={e=>{
-          setProject(projects.find(p=>p.id===e.target.value)!)
+          setProject(e.target.value)
           setView('Overview');setPhase(0)
         }}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
       </div>
       <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
+      {notebook.control}
     </div>
     <div key={view} className="jPage">
       {view==='Overview'&&<>
@@ -74,8 +84,13 @@ export function Journal(){
             {phases.map((p,i)=>p.state&&p.state!=='Complete'&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state}</small></button>)}
           </section>
         </div>
+        {!!notes.length&&<section className="panel jLatest"><div className="row"><h2><BookOpen/> Latest entries</h2>
+          <button onClick={()=>setView('Timeline')}>Timeline <ArrowRight/></button></div>
+          <NoteList notes={notes.slice(0,3)} open={open}/></section>}
       </>}
-      {view==='Roadmap'&&<MapView project={project} index={phase} select={setPhase}/>}
+      {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={setPhase} notes={notes} open={open}/>}
+      {view==='Timeline'&&<Timeline notes={notes} open={open}/>}
     </div>
+    {note&&<Reader note={note} close={()=>open(undefined)}/>}
   </main>
 }

@@ -74,3 +74,32 @@
 @media(prefers-reduced-motion:reduce){
   .journal *,.jReader{transition:none!important;animation:none!important}
 }
+.jConnect,.jFilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jConnect small{color:var(--mint)}
+.jConnect small+button,.jConnect button:has(svg:only-child){padding:0 10px}
+.jConnect p{font-size:13px;width:100%;max-width:38ch;color:var(--gold)}
+.jLatest,.jLog{margin-top:16px}
+.jFilters{margin-bottom:20px}
+.jFilters label{flex:1;min-width:min(100%,240px);margin:0;border:1px solid #433a30;border-radius:6px;padding:0 12px;background:#141312}
+.jFilters input{flex:1;min-width:0;background:none;color:var(--cream);height:36px;border:none;cursor:text}
+.jLog{container-type:inline-size}
+.jLog button{display:grid;grid-template-columns:125px minmax(0,1fr) 20px;gap:18px;text-align:left;background:none;border:0;border-radius:0;width:100%;padding:0;align-items:start}
+.jLog button:hover{background:#ffdfaa05}
+.jLog time{font:12px var(--mono);color:var(--muted);padding-top:23px}
+.jLog button>div{border-left:1px solid #664a2f;padding:20px 10px 24px 30px;position:relative}
+.jLog button>div:before{content:'';position:absolute;left:-5px;top:24px;width:9px;height:9px;border-radius:100%;background:#c49054;box-shadow:0 0 12px #fbb35f77}
+.jLog button:hover>div:before{background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.jLog button svg{margin-top:26px}
+.jLog strong{display:block;font:normal clamp(21px,2vw,29px)/1.2 Georgia,serif;margin:7px 0;overflow-wrap:anywhere}
+.jLog p{font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+@container(max-width:600px){
+  .jLog button{display:block;position:relative}
+  .jLog time{padding:10px 0 0 20px}
+  .jLog button>div{padding:8px 0 15px 19px;margin-left:4px}
+  .jLog button>div:before{top:12px}
+  .jLog button svg{display:none}
+}
+.jReader{max-width:min(96%,950px);width:100%;max-height:90dvh;overflow:auto;padding:0 clamp(16px,4vw,54px) 42px;overflow-wrap:anywhere}
+.jReader>.row{position:sticky;top:0;padding:16px 0;background:#1b1916;z-index:2;border-bottom:1px solid var(--line);margin-bottom:24px}
+.jReader p{white-space:pre-wrap;line-height:1.75;font-size:16px}
+body:has(.jReader[open]){overflow:hidden}
