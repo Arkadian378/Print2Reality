@@ -1,3 +1,4 @@
+import {Journey,ConceptPlate} from './Journey'
 import {Research} from './Research'
 import type {Summary} from '../archive'
 import {Registers} from './Registers'
@@ -11,7 +12,7 @@ import {dependencies,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
-const views=['Overview','Roadmap','Timeline','Research','Manufacturing','Costs','Archive'] as const
+const views=['Journey','Overview','Roadmap','Timeline','Research','Manufacturing','Costs','Archive'] as const
 type View=typeof views[number]
 
 function MapView({project,index,select,notes,open}:{project:Project,index:number,select:(n:number)=>void,notes:Note[],open:(n:Note)=>void}){
@@ -48,19 +49,18 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
   const [phase,setPhase]=useState(0)
   const {phases}=project
   const current=Math.max(0,phases.findIndex(p=>p.state!=='Complete'))
-  function openPhase(i:number){setPhase(i);setView('Roadmap')}
+  function openPhase(i:number){setPhase(i);setView('Roadmap');window.scrollTo(0,0)}
+  function choose(id:string){setProject(id);setView('Overview');setPhase(0);window.scrollTo(0,0)}
   return <main className="wrap journal">
     <div className="jBar">
       <div className="jBrand"><BookOpen/> Journal
-        <select aria-label="Project" value={project.id} onChange={e=>{
-          setProject(e.target.value)
-          setView('Overview');setPhase(0)
-        }}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <select aria-label="Project" value={project.id} onChange={e=>choose(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
       </div>
-      <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
       {notebook.control}
+      <div className="jTabs">{views.map(v=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
     </div>
     <div key={view} className="jPage">
+      {view==='Journey'&&<Journey book={notebook.book} choose={choose} open={open}/>}
       {view==='Overview'&&<>
         <section className="jHero">
           <div className="jCaption">
@@ -69,7 +69,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
             <p>{project.intro}</p>
             <button className="jPrimary" onClick={()=>openPhase(current)}>Explore roadmap <ArrowRight/></button>
           </div>
-          {project.id==='rolllab'&&<Plate/>}
+          {project.id==='rolllab'?<Plate/>:<ConceptPlate serial={project.serial}/>}
         </section>
         <section className="panel jRoute">
           <div className="row"><h2><Waypoints/> Project roadmap</h2><small>{phases.length} milestones</small></div>
@@ -83,7 +83,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
             <button className="jLink" onClick={()=>openPhase(current)}>M{current} · {phases[current].title}<ChevronRight/></button>
             <p>{phases[current].check}</p>
           </section>
-          <section className="panel"><h2><Layers3/> In progress</h2>
+          <section className="panel"><h2><Layers3/> Milestone status</h2>
             {phases.map((p,i)=>p.state&&p.state!=='Complete'&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state}</small></button>)}
           </section>
         </div>
@@ -91,7 +91,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
           <button onClick={()=>setView('Timeline')}>Timeline <ArrowRight/></button></div>
           <NoteList notes={notes.slice(0,3)} open={open}/></section>}
       </>}
-      {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={setPhase} notes={notes} open={open}/>}
+      {view==='Roadmap'&&<MapView project={project} index={phases[phase]?phase:current} select={openPhase} notes={notes} open={open}/>}
       {(view==='Manufacturing'||view==='Costs')&&<Registers book={notebook.book} project={id} view={view}/>}
       {view==='Research'&&<Research key={id} book={notebook.book} project={id} notes={notes} open={open} runs={runs} play={play}/>}
       {view==='Archive'&&<ArchiveView notes={notes} files={notebook.book.files} show={open}/>}

@@ -10,6 +10,7 @@ export type Project = {
   name:string
   serial:string
   subject:string
+  reuse?:string
   intro:string
   phases:Phase[]
 }
