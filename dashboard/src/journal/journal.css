@@ -224,3 +224,7 @@ body:has(.jReader[open]){overflow:hidden}
 .jSheet td{min-width:9ch;max-width:38ch;overflow-wrap:anywhere}
 .jSheet td[data-formula]{color:var(--mint);background:#79d9be08}
 .jReader .jActions [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+
+.jMesh canvas{display:block;width:100%;height:clamp(240px,48vh,530px);margin-top:15px;cursor:grab;touch-action:none;border-radius:10px;background:radial-gradient(ellipse at center,#3d2c1f,#0e0e0e)}
+.jMesh canvas:active{cursor:grabbing}
+.jMesh small{margin-top:12px;line-height:1.55}

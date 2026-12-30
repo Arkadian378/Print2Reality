@@ -142,3 +142,21 @@ test('Keep spreadsheet coordinates aligned across sparse and multi-letter column
 test('Reject invalid workbooks without loading external data',async()=>{
   await assert.rejects(workbook(file('not a workbook')))
 })
+
+const meshBundle=await build({entryPoints:['src/journal/mesh.ts'],bundle:true,format:'esm',write:false})
+const {parseMesh}=await import('data:text/javascript;base64,'+Buffer.from(meshBundle.outputFiles[0].contents).toString('base64'))
+test('STL preview reports original bounds for ASCII and binary before fitting the view',()=>{
+  const text=new TextEncoder().encode('solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 3 0 0\nvertex 0 4 0\nendloop\nendfacet\nendsolid test')
+  const binary=new ArrayBuffer(134)
+  const view=new DataView(binary)
+  view.setUint32(80,1,true)
+  view.setFloat32(108,3,true)
+  view.setFloat32(124,4,true)
+  for(const input of [text.buffer,binary]){
+    const mesh=parseMesh(input)
+    assert.equal(mesh.triangles,1)
+    assert.deepEqual(mesh.size,[3,4,0])
+    mesh.geometry.dispose()
+  }
+  assert.throws(()=>parseMesh(binary.slice(0,120)),/Invalid header/)
+})
