@@ -107,3 +107,14 @@ test('Refresh detects changed, added, removed and renamed files independently of
     assert.equal(diff(rows),true)
   }
 })
+
+test('Latest explicit milestone decisions win and never modify the default roadmap',async()=>{
+  const entries={'entries/1.md':{phase:0,phaseState:'Complete'},'entries/2.md':{phase:0,phaseState:'In review'},'entries/3.md':{phase:0}}
+  const files=new Map([['journal.json',file(JSON.stringify({...catalog,entries}))]])
+  for(const path of Object.keys(entries))files.set(path,file('# 2020-05-01 · Decision'))
+  assert.equal((await readLibrary(files)).projects[0].phases[0].state,'In review')
+  files.delete('entries/2.md')
+  assert.equal((await readLibrary(files)).projects[0].phases[0].state,'Complete')
+  files.delete('entries/1.md')
+  assert.equal((await readLibrary(files)).projects[0].phases[0].state,'In review')
+})

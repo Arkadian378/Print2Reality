@@ -1,3 +1,4 @@
+import {progress} from './projects'
 import {ArrowUpRight,Waypoints} from 'lucide-react'
 import type {Library,Note} from './library'
 import {dateLabel,NoteList} from './Timeline'
@@ -8,11 +9,13 @@ export function Journey({book,choose,open}:{book:Library,choose:(id:string)=>voi
     <h1>Lab journey</h1>
     <div className="jShelf">{book.projects.map(p=>{
       const notes=book.notes.filter(n=>n.project===p.id)
-      const phase=p.phases.find(s=>s.state!=='Complete')
+      const {done,current}=progress(p.phases)
+      const phase=p.phases[current]
       return <button className="panel" key={p.id} onClick={()=>choose(p.id)}>
         <span className="jCode">{p.serial} <ArrowUpRight/></span>
         <strong>{p.name}</strong><span>{p.subject}</span>
         <small>{phase?.state??(phase?'Planned':'Complete')}　/　{notes.length} entries</small>
+        <progress aria-label={done+' of '+p.phases.length+' complete'} value={done} max={p.phases.length}/>
         {!!notes.length&&<small>Last entry · {dateLabel(notes[0].date)}</small>}
         {p.reuse&&<p>Potential reuse · {p.reuse}</p>}
       </button>

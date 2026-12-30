@@ -8,7 +8,7 @@ import type {useNotebook} from './Notebook'
 import {Timeline,NoteList} from './Timeline'
 import {Reader,ArchiveView} from './Reader'
 import type {Note} from './library'
-import {dependencies,type Project} from './projects'
+import {dependencies,progress,type Project} from './projects'
 import {Plate} from './Plate'
 import './journal.css'
 
@@ -19,6 +19,8 @@ function MapView({project,index,select,notes,open}:{project:Project,index:number
   const {phases}=project
   const phase=phases[index]
   const needs=dependencies(phases,index)
+  const pending=needs.filter(i=>phases[i].state!=='Complete')
+  const decision=notes.find(n=>n.phase===index&&n.phaseState)
   return <div className="jMap">
     <div className="jSteps">{phases.map((p,i)=>
       <button key={i} aria-pressed={index===i} onClick={()=>select(i)}>
@@ -27,6 +29,8 @@ function MapView({project,index,select,notes,open}:{project:Project,index:number
     <article className="panel jChapter" key={index}>
       <div className="jCode">M{index}　/　{phase.state??'Planned'}</div>
       <h2>{phase.title}</h2><p>{phase.goal}</p>
+      {decision&&<button className="jLink" onClick={()=>open(decision)}>Status entry · {decision.title}<ChevronRight/></button>}
+      {pending.length>0&&phase.state!=='Complete'&&<small>Waiting for {pending.map(i=>'M'+i).join(', ')}</small>}
       <h3>Verification</h3><p>{phase.check}</p>
       {needs.length>0&&<><h3>Depends on</h3><div className="jActions">{needs.map(i=>
         <button key={i} onClick={()=>select(i)}>M{i} · {phases[i].title}</button>)}</div></>}
@@ -49,7 +53,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
   const [view,setView]=useState<View>('Overview')
   const [phase,setPhase]=useState(0)
   const {phases}=project
-  const next=phases.findIndex(p=>p.state!=='Complete')
+  const {done,current:next,ready}=progress(phases)
   const current=next<0?phases.length-1:next
   function openPhase(i:number){setPhase(i);setView('Roadmap');window.scrollTo(0,0)}
   function choose(id:string){setProject(id);setView('Overview');setPhase(0);window.scrollTo(0,0)}
@@ -74,9 +78,10 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
           {project.id==='rolllab'?<Plate/>:<ConceptPlate serial={project.serial}/>}
         </section>
         <section className="panel jRoute">
-          <div className="row"><h2><Waypoints/> Project roadmap</h2><small>{phases.length} milestones</small></div>
+          <div className="row"><h2><Waypoints/> Project roadmap</h2><small>{done} / {phases.length} complete</small></div>
+          <progress aria-label="Completed milestones" value={done} max={phases.length}/>
           <div className="jTrack">{phases.map((p,i)=>
-            <button key={i} title={p.title} aria-label={'M'+i+' '+p.title} data-state={p.state} onClick={()=>openPhase(i)}>
+            <button key={i} title={p.title+' · '+(p.state??(ready[i]?'Ready':'Waiting'))} aria-current={i===next?'step':undefined} aria-label={'M'+i+' '+p.title} data-state={p.state} onClick={()=>openPhase(i)}>
               <span/>M{i}
             </button>)}</div>
         </section>
@@ -86,7 +91,7 @@ export function Journal({notebook,runs,play}:{notebook:ReturnType<typeof useNote
             <p>{phases[current].check}</p>
           </section>
           <section className="panel"><h2><Layers3/> Milestone status</h2>
-            {phases.map((p,i)=>(p.state||i===current)&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state??'Planned'}</small></button>)}
+            {phases.map((p,i)=>(p.state||ready[i])&&<button className="jLink" key={i} onClick={()=>openPhase(i)}>M{i} · {p.title}<small>{p.state??'Ready'}</small></button>)}
           </section>
         </div>
         {!!notes.length&&<section className="panel jLatest"><div className="row"><h2><BookOpen/> Latest entries</h2>

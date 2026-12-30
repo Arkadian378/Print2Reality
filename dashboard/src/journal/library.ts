@@ -4,7 +4,7 @@ import {projects,type Project} from './projects'
 
 export type Note={
   path:string, title:string, date:string, body:string, kind:string, phase?:number,
-  project:string, attachments:string[], research:boolean
+  phaseState?:string, project:string, attachments:string[], research:boolean
 }
 export type Library={
   studies:Study[], ledgers:Ledger[], projects:Project[], notes:Note[], files:Map<string,File>, missing:string[]
@@ -24,7 +24,7 @@ export function parseNote(path:string,source:string,folder:Catalog['folders'][st
   if(heading)lines.shift()
   const research=meta.research??folder.research??false
   return {
-    path,research,project:meta.project??folder.project,phase:meta.phase,
+    path,research,phaseState:meta.phaseState,project:meta.project??folder.project,phase:meta.phase,
     title:meta.title??heading?.[2]??path.split('/').pop()!,
     date:meta.date??heading?.[1]??'',body:lines.join('\n').trim(),
     kind:meta.kind??(research?'Research':'Development'),attachments:meta.attachments??[]
@@ -91,10 +91,19 @@ export async function readLibrary(files:Map<string,File>):Promise<Library>{
     if(!project||!Array.isArray(note.attachments)||!note.attachments.every(a=>typeof a==='string')||
       ![note.title,note.kind,note.date].every(v=>typeof v==='string')||
       (note.phase!==undefined&&(!Number.isInteger(note.phase)||!project.phases[note.phase])))throw Error('Invalid entry')
+    if(note.phaseState!==undefined&&(note.phase===undefined||typeof note.phaseState!=='string'||!note.phaseState.trim()))throw Error('Invalid milestone update')
     for(const a of note.attachments)if(!files.has(a))missing.add(a)
     notes.push(note)
   }
   notes.sort((a,b)=>b.date.localeCompare(a.date)||b.path.localeCompare(a.path,undefined,{numeric:true}))
+  // The latest explicit decision wins. Ordinary entries leave progress unchanged.
+  for(const [id,p] of book){
+    const phases=p.phases.map((phase,i)=>{
+      const update=notes.find(n=>n.project===id&&n.phase===i&&n.phaseState)
+      return update?{...phase,state:update.phaseState}:phase
+    })
+    book.set(id,{...p,phases})
+  }
   return {studies:await experiments(files,catalog.experiments??[]),ledgers:catalog.ledgers??[],projects:[...book.values()],notes,files,missing:[...missing]}
 }
 

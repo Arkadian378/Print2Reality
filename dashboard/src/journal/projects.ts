@@ -36,3 +36,10 @@ export const projects=[rolllab]
 export function dependencies(phases:Phase[],i:number){
   return phases[i].requires ?? (i ? [i-1] : [])
 }
+
+export function progress(phases:Phase[]){
+  const done=phases.filter(p=>p.state==='Complete').length
+  const ready=phases.map((p,i)=>p.state!=='Complete'&&dependencies(phases,i).every(j=>phases[j].state==='Complete'))
+  const next=ready.indexOf(true)
+  return {done,ready,current:next>=0?next:phases.findIndex(p=>p.state!=='Complete')}
+}
