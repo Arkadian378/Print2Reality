@@ -80,6 +80,8 @@ export function CoDesign(){
       </section>
     </PairReplay>
     {done&&<section className="panel labStack"><h2>Ranking · {p.count} seeds per candidate</h2>
+      <p role="status">First by {objectives[objective]} · {ranked[0].failed} of {p.count} trials flagged.
+        {' '}Failure means an end stop or at least {p.threshold} mm of error for 15 consecutive samples. Rankings include the full trial.</p>
       <DataTable columns={['Rank',axis,gain,'Mean RMSE mm','Failures','Mean |tilt| °']} rows={ranked.map((r,i)=>[
         <button aria-pressed={r.index===index} onClick={()=>focus(r.index)}>{i+1}</button>,r.value,r.setting,display(r.rms),r.failed,display(r.effort)
       ])}/>

@@ -28,7 +28,7 @@ export function PolicyBattle(){
   const {rows,done,active,toggle}=useBatch(p.count,trial)
   const score=done?verdict(rows):undefined
   function outcome(delta:number){
-    return Math.abs(delta)<.0005?'Tied within 0.0005 mm':(delta<0?'A':'B')+' leads by '+display(Math.abs(delta),' mm')
+    return delta===0?'Tie':(delta<0?'A':'B')+' leads by '+(Math.abs(delta)<.0005?'<0.0005 mm':display(Math.abs(delta),' mm'))
   }
   return <>
     <Scenario title="Policy Battle" p={p} seed={seed} set={select}/>
