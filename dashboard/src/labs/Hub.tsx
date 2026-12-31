@@ -1,4 +1,4 @@
-import {sections,slug} from './sections'
+import {Directory} from './Directory'
 import {useEffect,useState} from 'react'
 import {ArrowRight,ArrowUpRight,BookOpen} from 'lucide-react'
 import type {useNotebook} from '../journal/Notebook'
@@ -50,8 +50,7 @@ export function Hub({notebook,open,work}:{notebook:ReturnType<typeof useNotebook
       </div>
       {mesh?<MeshView key={mesh} file={book.files.get(mesh)!}/>:project.id==='rolllab'?<Plate/>:<ConceptPlate serial={project.serial}/>}
     </section>
-    <div className="labTiles labShortcuts">{sections.map(([title,Icon,detail])=>
-      <a key={title} href={'#labs/'+slug(title)}><Icon/><div><strong>{title}</strong><small>{detail}</small></div></a>)}</div>
+    <Directory/>
     <div className="labRow"><h2>Projects · {book.projects.length}</h2><small>{notebook.connected?'Private notebook':'Open a notebook to include your projects and activity.'}</small></div>
     <div className="labTiles">{book.projects.map(p=><ProjectCard key={p.id} p={p} book={book}
       open={()=>{select(p.id);window.scrollTo(0,0)}}/>)}</div>

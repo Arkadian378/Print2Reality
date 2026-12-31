@@ -28,6 +28,7 @@ try{
     await check(width,'Home')
     await page.locator('.labShortcuts a').first().click()
     for(const name of pages){
+      await page.locator('.labMenu summary').click()
       await button(name).click()
       await page.getByRole('heading',{name,exact:true}).waitFor()
       if(name==='Experiments'){
