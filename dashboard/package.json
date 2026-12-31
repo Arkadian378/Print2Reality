@@ -8,6 +8,7 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test:visual": "npm run build && node checks/journal.mjs",
+    "test:labs": "npm run build && node checks/labs.mjs",
     "test": "node --test"
   },
   "dependencies": {
