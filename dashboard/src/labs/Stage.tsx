@@ -3,15 +3,17 @@ import {createScene} from '../scene'
 import type {Sample} from '../model'
 import {Schematic} from '../views'
 
-type Props={sample:Pick<Sample,'position'|'angle'|'target'>,heading?:number,blueprint?:boolean,front?:boolean}
-export function Stage({sample,heading,blueprint,front}:Props){
+type Analysis=ReturnType<ReturnType<typeof createScene>['analysis']>
+type Props={overlay?:Parameters<Analysis['update']>[0],sample:Pick<Sample,'position'|'angle'|'target'>,heading?:number,blueprint?:boolean,front?:boolean}
+export function Stage({sample,overlay,heading,blueprint,front}:Props){
   const canvas=useRef<HTMLCanvasElement>(null)
+  const analysis=useRef<Analysis|null>(null)
   const scene=useRef<ReturnType<typeof createScene>|null>(null)
   const [flat,fallback]=useState(false)
   useLayoutEffect(()=>{
     try{scene.current=createScene(canvas.current!)}
     catch{fallback(true);return}
-    return ()=>{scene.current?.dispose();scene.current=null}
+    return ()=>{analysis.current?.dispose();analysis.current=null;scene.current?.dispose();scene.current=null}
   },[])
   useLayoutEffect(()=>{
     const rig=scene.current
@@ -19,7 +21,11 @@ export function Stage({sample,heading,blueprint,front}:Props){
     if(front)rig.front()
     else if(heading!==undefined)rig.orbit(heading)
     rig.show(sample)
+    if(overlay){
+      analysis.current??=rig.analysis()
+      analysis.current.update(overlay)
+    }
     if(blueprint)rig.plan()
-  },[sample,heading,blueprint,front])
-  return <div className="labStage">{flat?<Schematic s={sample}/>:<canvas ref={canvas} aria-label="Illustrative RollLab replay"/>}</div>
+  },[sample,heading,blueprint,front,overlay])
+  return <div className="labStage">{flat?<><Schematic s={sample}/>{overlay?.ghost&&<div style={{opacity:.45,filter:'hue-rotate(160deg)'}}><Schematic s={{...overlay.ghost,target:0}}/></div>}</>:<canvas ref={canvas} aria-label="Illustrative RollLab replay"/>}</div>
 }

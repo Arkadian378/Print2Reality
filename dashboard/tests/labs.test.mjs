@@ -139,3 +139,11 @@ test('Budget separates quotes, reuse and recorded spending',async()=>{
   assert.deepEqual(budget([row],[{quantity:'2',unit_price_eur:'3',shipping_eur:'1'}]),{total:14,reused:4,planned:10,actual:7})
   assert.equal(ledgerCSV(['name'],[{name:'=3'}]),'name\n"\'=3"')
 })
+
+test('Motion estimates convert to mN and include both end bins',async()=>{
+  const {vectors,density}=await load('motion')
+  const rows=[{t:0,velocity:0,position:-150,angle:0},{t:1,velocity:200,position:150,angle:0}]
+  assert.equal(vectors(rows,1,5).force,1)
+  assert.equal(density(rows).at(-1),1)
+  assert.equal(density(rows)[0],1)
+})

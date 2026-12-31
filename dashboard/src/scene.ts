@@ -397,7 +397,56 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     }
     return {explode,pick,dispose(){scene.remove(outline);outline.dispose()}}
   }
-  return {show,home,fit,draw,plan,orbit,front,assembly,pose:()=>camera.clone(),dispose(){
+  function analysis(){
+    const ghost=new T.Group()
+    const tint=new T.MeshBasicMaterial({color:0x70dcff,transparent:true,opacity:.45,depthWrite:false})
+    mesh(ghost,sphere.geometry,tint,0,.717,0)
+    box(ghost,tint,10,.05,.38,0,.3,0)
+    ghost.position.y=2
+    scene.add(ghost)
+    const arrows=[0x79d9be,0xefbe73,0xff8676,0xc0adff].map(color=>{
+      const a=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,color)
+      scene.add(a)
+      return a
+    })
+    const shells=[wood,black,dark,bronze]
+    let faded=false
+    function xray(value:boolean){
+      if(faded===value)return
+      faded=value
+      for(const m of shells){
+        m.transparent=value;m.opacity=value?.16:1;m.depthWrite=!value;m.needsUpdate=true
+      }
+    }
+    function update(input:{xray:boolean,ghost?:{angle:number,position:number},values:number[]}){
+      xray(input.xray)
+      target.visible=false
+      ghost.visible=!!input.ghost
+      if(input.ghost){
+        ghost.rotation.z=-input.ghost.angle*Math.PI/180
+        ghost.children[0].position.x=input.ghost.position*.03
+      }
+      sphere.getWorldPosition(projected)
+      arrows.forEach((a,i)=>{
+        const value=input.values[i]
+        a.visible=!!value
+        if(!value)return
+        const axis=i===3?new T.Vector3(0,0,1):new T.Vector3(1,0,0).applyQuaternion(beam.quaternion)
+        a.setDirection(axis.multiplyScalar(Math.sign(value)))
+        a.position.copy(i===3?beam.position:projected)
+        a.position.y+=i===3?0:.45+i*.22
+        a.setLength(.16+1.6*Math.tanh(Math.abs(value)),.13,.09)
+      })
+      draw()
+    }
+    return {update,dispose(){
+      xray(false);target.visible=true
+      for(const a of arrows){scene.remove(a);a.dispose()}
+      scene.remove(ghost);tint.dispose()
+      ;(ghost.children[1] as T.Mesh).geometry.dispose()
+    }}
+  }
+  return {show,home,fit,draw,plan,orbit,front,assembly,analysis,pose:()=>camera.clone(),dispose(){
     observer.disconnect()
     blueprint?.dispose()
     controls.dispose()

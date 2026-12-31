@@ -1,4 +1,4 @@
-import {Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+import {Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
 
 export const sections=[
   ['Control Lab',Activity,'Tune PID gains and test recovery.'],
@@ -11,6 +11,7 @@ export const sections=[
   ['Research Studio',FlaskConical,'Build scenarios, tune rewards and rank profiles.'],
   ['Policy Lab',Network,'Inspect neural policies and agent messages.'],
   ['Instruments',Gauge,'Fit response data and inspect sensor logs.'],
-  ['Workshop',Wrench,'Manage parts, printing, spending and repairs.']
+  ['Workshop',Wrench,'Manage parts, printing, spending and repairs.'],
+  ['Motion Lab',Orbit,'Overlay replays, forces and position density.']
 ] as const
 export const slug=(title:string)=>title.toLowerCase().replaceAll(' ','-')
