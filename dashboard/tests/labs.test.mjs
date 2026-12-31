@@ -116,3 +116,17 @@ test('Dense inference and multi-agent replay reject inconsistent dimensions and 
   assert.equal(agents(csv)[0].to,'B')
   assert.throws(()=>agents(csv+'\n0,A,right,left,0,,'))
 })
+
+test('Identification recovers known demo coefficients and excludes impulses',async()=>{
+  const {identify,line,health}=await load('measurements')
+  const {protocol,episode}=await load('protocol')
+  const run=episode(protocol,'PID',27)
+  const fit=identify(run.samples)
+  assert.ok(Math.abs(fit.gain-7007)<1e-6)
+  assert.ok(Math.abs(fit.drag-run.variation.drag/run.variation.massRatio)<1e-6)
+  assert.throws(()=>identify([]))
+  assert.deepEqual(line(3,5,10,20),{scale:5,offset:-5})
+  assert.throws(()=>line(1,1,1,2))
+  assert.throws(()=>health('time_s,current_a\n1,0\n1,3'))
+  assert.equal(health('time_s,current_a\n1,0')[0].points[0][1],0)
+})
