@@ -1,3 +1,4 @@
+import {useLayoutEffect,useRef} from 'react'
 import {Sound} from './Sound'
 import {Gallery} from './Gallery'
 import {MotionLab} from './MotionLab'
@@ -19,8 +20,16 @@ import {Control} from './Control'
 import {sections,slug} from './sections'
 export function Labs({apply,route,runs,book,open}:{open:(id:string)=>void,runs:Summary[],book:Library,apply:(s:Settings,at:number,kick:number)=>void,route:string}){
   const tab=(sections.find(([t])=>slug(t)===route)??sections[0])[0]
+  const strip=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const list=strip.current
+    const active=list?.querySelector<HTMLElement>('button[aria-pressed=true]')
+    if(list&&active&&list.scrollWidth>list.clientWidth){
+      list.scrollLeft+=active.getBoundingClientRect().left-list.getBoundingClientRect().left-(list.clientWidth-active.offsetWidth)/2
+    }
+  },[tab])
   return <main className="wrap lab">
-    <div className="labTabs">{sections.map(([t])=><button key={t} aria-pressed={tab===t}
+    <div ref={strip} className="labTabs">{sections.map(([t])=><button key={t} aria-pressed={tab===t}
       onClick={()=>{location.hash='labs/'+slug(t)}}>{t}</button>)}<Sound/></div>
     {tab==='Control Lab'&&<Control apply={apply}/>}
     {tab==='Experiments'&&<Experiments runs={runs} book={book}/>}

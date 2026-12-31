@@ -58,8 +58,9 @@ export function Showcase({runs}:{runs:Summary[]}){
   return <>
     <div className="labRow"><h1>Showcase</h1><span className="jCode">Presentation / Loop playback</span></div>
     <div className="cinema" ref={screen}>
+      {capture.active&&<button className="recordingIndicator" onClick={capture.stop}>● Stop & save video</button>}
       <div className="cinemaScene">
-        <Stage sample={{position:row.position,angle:row.angle!,target:row.target}} heading={reduced?.38:mode==='Director'?cue.heading:.38+elapsed*.18}
+        <Stage sample={{position:row.position,angle:row.angle!,target:row.target}} heading={reduced ? .38 : mode==='Director'?cue.heading:.38+elapsed*.18}
           capture={capture.active?canvas=>{
             const video=screen.current?.querySelector('video')
             capture.frame(shot?video?.style.visibility==='visible'?video:undefined:canvas,
@@ -95,8 +96,8 @@ export function Showcase({runs}:{runs:Summary[]}){
     <Director cuts={cuts} set={setCuts}/>
     <section className="panel labStack">
       <div className="labActions">
-        <button disabled={loading} onClick={()=>change(async()=>demo())}>Load demo</button>
-        <select aria-label="Saved demo replay" disabled={loading} value="" onChange={e=>{
+        <button disabled={loading||capture.active} onClick={()=>change(async()=>demo())}>Load demo</button>
+        <select aria-label="Saved demo replay" disabled={loading||capture.active} value="" onChange={e=>{
           const id=+e.target.value
           if(id)void change(async()=>{
             const {samples}=await readRun(id)
@@ -107,16 +108,16 @@ export function Showcase({runs}:{runs:Summary[]}){
           {runs.map(r=><option key={r.id} value={r.id}>{r.controller} · {r.task} · {new Date(r.id).toLocaleString()}</option>)}
         </select>
       </div>
-      <label>Telemetry CSV<input disabled={loading} type="file" accept=".csv" onChange={e=>{
+      <label>Telemetry CSV<input disabled={loading||capture.active} type="file" accept=".csv" onChange={e=>{
         const f=e.target.files?.[0]
         if(f)void change(async()=>telemetry(await readText(f),f.name,'twin'))
         e.target.value=''
       }}/></label>
-      <label>Rollout video<input key={trial.label} type="file" accept="video/*" onChange={e=>{
+      <label>Rollout video<input disabled={capture.active} key={trial.label} type="file" accept="video/*" onChange={e=>{
         attach(e.target.files?.[0]);select('Director');e.target.value=''
       }}/></label>
       {file&&<div className="labActions"><label>Telemetry time at video start (s)<input type="number" step=".01" value={offset} onChange={e=>setOffset(+e.target.value)}/></label>
-        <button onClick={()=>{attach(undefined);select('Director')}}>Remove video</button></div>}
+        <button disabled={capture.active} onClick={()=>{attach(undefined);select('Director')}}>Remove video</button></div>}
       <small>Use Director to follow the saved camera timeline. Set its measured offset before presenting. Verify clips and filenames before entering fullscreen.</small>
     </section>
   </>

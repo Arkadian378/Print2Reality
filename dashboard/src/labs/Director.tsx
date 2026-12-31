@@ -12,7 +12,7 @@ export function Director({cuts,set}:{cuts:Cut[],set:(value:Cut[])=>void}){
     <div style={{display:'flex',gap:2,overflowX:'auto'}}>{cuts.map((c,j)=>
       <button key={j} style={{flex:(cuts[j+1]?.at??100)-c.at,minWidth:95}} aria-pressed={i===j} onClick={()=>focus(j)}>{c.at}% · {c.shot}</button>)}</div>
     <div className="labGrid"><div className="labStack">
-      <label>Shot<select value={cut.shot} onChange={e=>update({shot:e.target.value as Cut['shot']})}>
+      <label>Cue source<select value={cut.shot} onChange={e=>update({shot:e.target.value as Cut['shot']})}>
         {['Model','Blueprint','Video'].map(m=><option key={m}>{m}</option>)}</select></label>
       <label>Caption<input maxLength={48} value={cut.title} onChange={e=>update({title:e.target.value})}/></label>
       </div><div className="labStack">

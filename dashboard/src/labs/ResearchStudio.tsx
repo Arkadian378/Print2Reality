@@ -63,7 +63,7 @@ export function ResearchStudio(){
     <small>Demo profiles only. PPO and SAC use hand-written feedback. Results describe this preview, including its simplified drag model.</small>
     {mode!=='Reproducibility'&&<small>Trial {seed} · drag {display(run.variation.drag,' s⁻¹')} · mass ratio {display(run.variation.massRatio)} · delay {run.variation.delay*20} ms · start {display(run.variation.start,' mm')}</small>}
     {error&&<p role="alert">{error}</p>}
-    <div hidden={mode!=='Reproducibility'}><Provenance p={p} edit={edit}/></div>
+    <div hidden={mode!=='Reproducibility'} style={{minWidth:0}}><Provenance p={p} edit={edit}/></div>
     {mode!=='Reproducibility'&&<div className="labGrid">
       {mode===modes[0]&&<Events p={p} edit={edit}/>}
       {mode==='Reward Designer'&&<section className="panel labStack">

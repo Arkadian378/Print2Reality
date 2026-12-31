@@ -36,7 +36,7 @@ export function MotionLab(){
       <div className="labStats">{[['#79d9be','Velocity',display(velocity,' mm/s')],['#efbe73','Acceleration',display(acceleration,' mm/s²')],
         ['#ff8676','Net axial force',display(force,' mN')],['#c0adff','Gravity moment',display(moment,' mN·m')]].map(([color,k,v])=><div key={k}>{k}<strong style={{color}}>{v}</strong></div>)}</div>
       <Range name="Assumed ball mass (g)" value={grams} min={.1} max={100} step={.1} set={mass}/>
-      <small>Estimates from A. Acceleration uses finite differences. Moment is due to the ball about the pivot, not motor torque. Arrow lengths use separate nonlinear scales. X-ray and vectors require WebGL.</small>
+      <small>Estimates from A. Acceleration uses finite differences. Moment represents ball weight about the pivot. Arrow lengths use separate nonlinear scales. X-ray and vectors require WebGL.</small>
     </section>
     <div className="labGrid">{runs.map((r,i)=><section key={i} className="panel labStack">
       <h2>{i?'Ghost B':'Reference A'} · {r.label}</h2>
