@@ -1,0 +1,84 @@
+import {Demo,defaultGains,hz,limit,type Sample,type Settings} from '../model'
+import {rmse} from './analysis'
+
+export const profiles=['PID','PPO','SAC'] as const
+export const protocol={
+  seed:42,count:12,threshold:110,
+  events:[{tick:0,target:0,impulse:0},{tick:150,target:80,impulse:0},{tick:300,target:-60,impulse:190},{tick:450,target:0,impulse:-180}],
+  weights:{tracking:1,tilt:.2,motion:.05},
+  spread:{drag:.08,massRatio:.1,delay:2,noise:2,start:20},
+  gains:{...defaultGains}
+}
+export type Protocol=typeof protocol
+export const dimensions={
+  drag:[.32,.01,'Drag (s⁻¹)'],massRatio:[.8,.01,'Relative mass'],delay:[20,1,'Delay (ticks)'],
+  noise:[30,.5,'Position noise (mm)'],start:[90,1,'Initial position (mm)']
+} as const
+export type Axis=keyof typeof dimensions
+export const axes=Object.keys(dimensions) as Axis[]
+export function validate(p:Protocol){
+  function within(n:number,lo:number,hi:number,integer=false){
+    if(!Number.isFinite(n)||n<lo||n>hi||(integer&&!Number.isInteger(n)))throw Error('Value outside protocol limits.')
+  }
+  within(p.seed,0,2147483647,true);within(p.count,1,100,true);within(p.threshold,1,300)
+  for(const key of axes)within(p.spread[key],0,dimensions[key][0],key==='delay')
+  for(const k of ['tracking','tilt','motion'] as const)within(p.weights[k],0,5)
+  for(const k of ['kp','ki','kd'] as const)within(p.gains[k],0,1)
+  if(!Array.isArray(p.events)||!p.events.length||p.events.length>60||p.events[0].tick!==0)throw Error('Start with an event at 0 s.')
+  let previous=-1
+  for(const e of p.events){
+    within(e.tick,previous+1,599,true);within(e.target,-120,120);within(e.impulse,-500,500)
+    previous=e.tick
+  }
+  return p
+}
+export function random(seed:number){
+  let x=seed>>>0
+  return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
+}
+export function reward(s:Sample,w:Protocol['weights']){
+  const tracking=w.tracking*(1-Math.abs(s.position-s.target)/(2*limit))
+  const tilt=-w.tilt*Math.abs(s.angle)/8
+  const motion=-w.motion*Math.abs(s.velocity)/500
+  return {tracking,tilt,motion,total:tracking+tilt+motion}
+}
+export function episode(p:Protocol,controller:typeof profiles[number],seed:number){
+  const next=random(seed),jitter=(max:number)=>max*(2*next()-1)
+  const {spread}=p
+  const variation={drag:.32+jitter(spread.drag),massRatio:1+jitter(spread.massRatio),
+    delay:Math.floor(next()*(spread.delay+1)),start:-48+jitter(spread.start)}
+  const source=new Demo(variation)
+  const settings:Settings={task:'Hold position',controller,manual:0,target:0,gains:p.gains}
+  let index=0,score=0,first=-1
+  const samples=Array.from({length:12*hz},(_,i)=>{
+    const event=p.events[index]?.tick===i?p.events[index++]:undefined
+    if(event)settings.target=event.target
+    const sample=source.step(settings,event?.impulse,jitter(spread.noise))
+    const value=reward(sample,p.weights).total
+    score+=value
+    if(first<0&&(Math.abs(sample.position-sample.target)>=p.threshold||Math.abs(sample.position)>=limit))first=i
+    return {...sample,reward:value}
+  })
+  return {controller,seed,variation,first,score:score/samples.length,rms:rmse(samples.map(s=>s.target-s.position))!,samples}
+}
+export const mean=(values:number[])=>values.reduce((sum,n)=>sum+n,0)/values.length
+export function benchmark(p:Protocol){
+  validate(p)
+  return profiles.map(controller=>{
+    const trials=Array.from({length:p.count},(_,i)=>{
+      const {rms,score,first,seed,variation}=episode(p,controller,p.seed+i)
+      return {seed,rms,score,first,variation}
+    })
+    const rms=mean(trials.map(t=>t.rms))
+    const sd=trials.length>1?Math.sqrt(trials.reduce((sum,t)=>sum+(t.rms-rms)**2,0)/(trials.length-1)):undefined
+    return {controller,rms,sd,score:mean(trials.map(t=>t.score)),failed:trials.filter(t=>t.first>=0).length,trials}
+  }).sort((a,b)=>a.rms-b.rms)
+}
+export function sensitivity(p:Protocol,axis:Axis){
+  const max=dimensions[axis][0]
+  return Array.from({length:5},(_,i)=>{
+    const value=max*i/4
+    const scenario={...p,spread:{...p.spread,[axis]:value}}
+    return [value,mean(Array.from({length:p.count},(_,j)=>episode(scenario,'PID',p.seed+j).rms))] as [number,number]
+  })
+}

@@ -76,3 +76,23 @@ test('Ambiguous column names cannot silently shadow measurements',()=>{
   assert.throws(()=>telemetry('time_s,position_mm,angle_deg,angle_deg\n0,0,1,2\n1,0,1,2','test','twin'),/Repeated/)
   assert.throws(()=>training('run,seed,step,reward,reward\na,1,0,1,2'),/Repeated/)
 })
+
+const {protocol,validate,benchmark,episode,reward,sensitivity}=await load('protocol')
+test('Common random numbers and editable scenarios yield repeatable comparisons',()=>{
+  const p={...protocol,count:3}
+  const board=benchmark(p)
+  assert.deepEqual(board,benchmark(p))
+  assert.deepEqual(board[0].trials.map(r=>r.variation),board[1].trials.map(r=>r.variation))
+  assert.ok(board[0].rms<=board[1].rms)
+  const run=episode(p,'PID',17)
+  assert.equal(run.samples[300].impulse,190)
+  assert.equal(run.samples[301].impulse,0)
+  assert.equal(run.samples[300].target,-60)
+  assert.equal(run.samples.length,600)
+  assert.equal(reward(run.samples[4],{tracking:0,tilt:0,motion:0}).total,0)
+  assert.deepEqual(sensitivity(p,'delay').map(([x])=>x),[0,5,10,15,20])
+})
+test('Untrusted protocols cannot request excessive trials, bad parameters or overlapping events',()=>{
+  for(const p of [{count:999},{seed:-1},{events:[]},{events:[protocol.events[0],protocol.events[0]]},{spread:{...protocol.spread,massRatio:1}}])
+    assert.throws(()=>validate({...protocol,...p}))
+})

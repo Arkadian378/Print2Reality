@@ -32,7 +32,12 @@ export interface SampleSource {
 }
 
 // Deterministic preview only. Gains for the two policy slots are illustrative.
+export type Variation={drag:number,massRatio:number,delay:number,start:number}
 export class Demo implements SampleSource {
+  private queue:number[]=[]
+  constructor(private variation:Variation={drag:.32,massRatio:1,delay:0,start:-48}){
+    this.x=variation.start
+  }
   private tick = 0
   private x = -48
   private v = 0
@@ -40,14 +45,14 @@ export class Demo implements SampleSource {
   private integral = 0
   private lastController?:Settings['controller']
 
-  step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0):Sample {
+  step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0,observationNoise=0):Sample {
     const t = this.tick++ / hz
     const target = amplitude * (task === 'Wave tracking' ? Math.sin(t*1.12)
       : task === 'Step response' ? (Math.floor(t/3)%2 ? -1 : 1) : 1)
     if(controller !== this.lastController) this.integral = 0
     this.lastController = controller
     this.v += impulse
-    const error = target - this.x
+    const error = target - (this.x+observationNoise)
     // Integrate near the setpoint only, to avoid windup during large moves.
     if(controller==='PID' && Math.abs(error)<15) {
       this.integral = clamp(this.integral + error/hz, 50)
@@ -60,8 +65,10 @@ export class Demo implements SampleSource {
       : controller === 'SAC' ? 0.18*error - 0.065*this.v
       : terms!.p+terms!.i+terms!.d
     // Positive inclination slopes down to the right. Units are mm, degrees, seconds.
-    this.angle += (clamp(demand,8) - this.angle) * 0.22
-    const acceleration = 7007 * Math.sin(this.angle*Math.PI/180) - 0.32*this.v
+    this.queue.push(clamp(demand,8))
+    const command=this.queue.length>this.variation.delay?this.queue.shift()!:0
+    this.angle += (command - this.angle) * 0.22
+    const acceleration = 7007 * Math.sin(this.angle*Math.PI/180) - this.variation.drag*this.v/this.variation.massRatio
     this.v += acceleration / hz
     this.x += this.v / hz
     if(Math.abs(this.x) > limit) {
