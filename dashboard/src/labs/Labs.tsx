@@ -1,3 +1,4 @@
+import {Showcase} from './Showcase'
 import {DigitalTwin} from './DigitalTwin'
 import {Engineering} from './Engineering'
 import {Vision} from './Vision'
@@ -8,7 +9,7 @@ import {Experiments} from './Experiments'
 import type {Settings} from '../model'
 import {Control} from './Control'
 
-const sections=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin'] as const
+const sections=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin','Showcase'] as const
 export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:(s:Settings,at:number,kick:number)=>void,route:string}){
   const tab=sections.find(t=>t.toLowerCase().replaceAll(' ','-')===route)??sections[0]
   return <main className="wrap lab">
@@ -20,5 +21,6 @@ export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:
     {tab==='Vision Lab'&&<Vision/>}
     {tab==='Engineering Lab'&&<Engineering book={book}/>}
     {tab==='Digital Twin'&&<DigitalTwin/>}
+    {tab==='Showcase'&&<Showcase runs={runs}/>}
   </main>
 }
