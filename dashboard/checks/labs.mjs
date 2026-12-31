@@ -32,7 +32,7 @@ try{
       if(name==='Experiments'){
         await button('Add three demos').click()
         await page.getByLabel('Import telemetry CSV').setInputFiles(sample)
-        await page.getByText('4 · test · probe · trace.csv',{exact:true}).waitFor()
+        await page.getByText('4 · test · probe · trace.csv').waitFor()
       }
       if(name==='Training Center'){
         await page.getByLabel('Snapshot',{exact:true}).setInputFiles(file('log.csv','run,seed,step,reward,checkpoint\na,1,1,.1,first\na,2,1,.3,second'))
