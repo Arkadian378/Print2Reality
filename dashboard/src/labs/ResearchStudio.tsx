@@ -1,10 +1,11 @@
+import {Provenance} from './Provenance'
 import {useMemo,useState} from 'react'
 import {hz,csv} from '../model'
 import {axes,benchmark,dimensions,episode,profiles,protocol,reward,sensitivity,validate,type Axis,type Protocol} from './protocol'
 import {display,Plot,saveFile} from './Plot'
 import {Range,Tabs,Import,DataTable,exportJSON,useLocal} from './tools'
 
-const modes=['Scenario Editor','Reward Designer','Domain Randomization','Benchmark Arena','Failure Analysis'] as const
+const modes=['Scenario Editor','Reward Designer','Domain Randomization','Benchmark Arena','Failure Analysis','Reproducibility'] as const
 function Events({p,edit}:{p:Protocol,edit:(value:Protocol)=>void}){
   const events=p.events
   const [index,choose]=useState(0)
@@ -61,7 +62,7 @@ export function ResearchStudio(){
     </div>
     <small>Demo profiles only. PPO and SAC use hand-written feedback. Results describe this preview, including its simplified drag model.</small>
     {error&&<p role="alert">{error}</p>}
-    <div className="labGrid">
+    {mode==='Reproducibility'?<Provenance p={p} edit={edit}/>:<div className="labGrid">
       {mode===modes[0]&&<Events p={p} edit={edit}/>}
       {mode==='Reward Designer'&&<section className="panel labStack">
         <h2>Reward weights</h2>
@@ -91,7 +92,7 @@ export function ResearchStudio(){
         {mode==='Failure Analysis'&&<Plot title="Command vs tilt (°)" lines={(['action','angle'] as const).map(k=>({name:k,points:data.map(s=>[s.t,s[k]])}))}/>}
         {mode==='Benchmark Arena'&&<Plot title="RMSE (mm)" axis="Seed" lines={board.map(b=>({name:b.controller+' demo',points:b.trials.map(t=>[t.seed,t.rms])}))}/>}
       </div>
-    </div>
+    </div>}
     <div className="labActions">
       <button onClick={()=>exportJSON('protocol',p)}>Export protocol</button>
       <Import label="Load protocol" accept=".json" parse={text=>{edit(validate(JSON.parse(text)));focus(0)}}/>

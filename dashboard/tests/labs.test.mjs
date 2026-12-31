@@ -96,3 +96,13 @@ test('Untrusted protocols cannot request excessive trials, bad parameters or ove
   for(const p of [{count:999},{seed:-1},{events:[]},{events:[protocol.events[0],protocol.events[0]]},{spread:{...protocol.spread,massRatio:1}}])
     assert.throws(()=>validate({...protocol,...p}))
 })
+
+test('PDF offsets and LaTeX table capture the same reproducible board',async()=>{
+  const {report,latex}=await load('report')
+  const board=benchmark(protocol)
+  const pdf=report(protocol,board)
+  assert.ok(pdf.startsWith('%PDF-1.4'))
+  assert.ok(pdf.slice(+pdf.split('startxref\n')[1].split('\n')[0]).startsWith('xref\n'))
+  assert.ok(latex(protocol,board).includes(board[0].rms.toFixed(3)))
+  assert.ok(pdf.includes(board[0].rms.toFixed(3)))
+})
