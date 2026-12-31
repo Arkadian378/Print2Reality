@@ -1,3 +1,4 @@
+import {useLocal} from './tools'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createScene} from '../scene'
 import {MeshView} from '../journal/MeshView'
@@ -62,6 +63,7 @@ function inventory(){
   return parts.map(()=>0)
 }
 export function Engineering({book}:{book:Library}){
+  const [checks,record,issue]=useLocal<number[]>('assembly.v1',[])
   const [part,pick]=useState(0)
   const [amount,explode]=useState(.65)
   const [tour,play]=useState(false)
@@ -110,6 +112,16 @@ export function Engineering({book}:{book:Library}){
         <h2>{parts[part][0]}</h2><p>{parts[part][1]}</p>
       </section>
     </div>
+    <section className="panel labStack"><h2>Assembly Assistant · illustration walkthrough</h2>
+      <progress value={checks.length} max={parts.length}/>
+      <div className="labActions">
+        <button disabled={!part} onClick={()=>choose(part-1)}>Previous group</button>
+        <button onClick={()=>record(checks.includes(part)?checks.filter(n=>n!==part):[...checks,part])}>{checks.includes(part)?'Mark unreviewed':'Mark reviewed'}</button>
+        <button disabled={part===parts.length-1} onClick={()=>choose(part+1)}>Next group</button>
+      </div>
+      <p>Step {part+1} · Inspect {parts[part][0].toLowerCase()} in the highlighted area above. {parts[part][1]}</p>
+      <small>{issue||checks.length+' of 6 reviewed · Concept only. Physical procedures pending design validation.'}</small>
+    </section>
     <section className="panel labStack"><h2>Conceptual signal path</h2>
       <div className="labActions">{['Camera','Host · vision & control','USB · controller','Drive','Beam & ball'].map((name,i)=>
         <span key={name} className="jCode">{i>0?'→ ':''}{name}</span>)}</div>

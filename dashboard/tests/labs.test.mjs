@@ -130,3 +130,12 @@ test('Identification recovers known demo coefficients and excludes impulses',asy
   assert.throws(()=>health('time_s,current_a\n1,0\n1,3'))
   assert.equal(health('time_s,current_a\n1,0')[0].points[0][1],0)
 })
+
+test('Budget separates quotes, reuse and recorded spending',async()=>{
+  const {budget,ledgerCSV,validateRow}=await load('registers')
+  const row={component:'Motor',quote_eur:'4',quantity:'3',reuse_quantity:'1',shipping_eur:'2'}
+  assert.throws(()=>validateRow('Budget Planner',{...row,quantity:'0'}))
+  assert.equal(budget([row],[]).actual,undefined)
+  assert.deepEqual(budget([row],[{quantity:'2',unit_price_eur:'3',shipping_eur:'1'}]),{total:14,reused:4,planned:10,actual:7})
+  assert.equal(ledgerCSV(['name'],[{name:'=3'}]),'name\n"\'=3"')
+})
