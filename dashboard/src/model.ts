@@ -58,7 +58,7 @@ export class Demo implements SampleSource {
     return branch
   }
 
-  step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0,observationNoise=0):Sample {
+  step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0,observationNoise=0,feedback?:(x:number,v:number)=>number):Sample {
     const t = this.tick++ / hz
     const target = amplitude * (task === 'Wave tracking' ? Math.sin(t*1.12)
       : task === 'Step response' ? (Math.floor(t/3)%2 ? -1 : 1) : 1)
@@ -73,7 +73,7 @@ export class Demo implements SampleSource {
     const terms=controller==='PID'?{
       p:gains.kp*error,i:gains.ki*this.integral,d:-gains.kd*this.v
     }:undefined
-    const demand = controller === 'Manual' ? manual
+    const demand = controller === 'Manual' ? (feedback?.(this.x+observationNoise,this.v)??manual)
       : controller === 'PPO' ? 8 * Math.tanh((0.26*error - 0.075*this.v)/8)
       : controller === 'SAC' ? 0.18*error - 0.065*this.v
       : terms!.p+terms!.i+terms!.d

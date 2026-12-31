@@ -1,4 +1,4 @@
-import {History,Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+import {Swords,History,Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
 
 export const categories=[
   {title:'Control & motion',labs:[
@@ -9,6 +9,7 @@ export const categories=[
   ]},
   {title:'Research',labs:[
     ['Research Studio',FlaskConical,'Build scenarios, tune rewards and rank profiles.'],
+    ['Policy Battle',Swords,'Race profiles or dense networks on paired seeds.'],
     ['Experiments',ChartSpline,'Compare tracking and commands.'],
     ['Training Center',GraduationCap,'Inspect seeds and checkpoints.'],
     ['Policy Lab',Network,'Inspect neural policies and agent messages.'],

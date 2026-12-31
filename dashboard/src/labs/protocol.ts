@@ -55,7 +55,8 @@ export function branch(history:Change[],edit:Change){
     ![edit.gains.kp,edit.gains.ki,edit.gains.kd].every(v=>v>=0&&v<=1))throw Error('Invalid branch settings.')
   return [...history.filter(change=>change.after<edit.after),edit]
 }
-export function episode(p:Protocol,controller:Profile,seed:number,options:{
+export function episode(p:Protocol,controller:Profile|'Manual',seed:number,options:{
+  feedback?:(x:number,v:number)=>number
   changes?:Change[],parameters?:Partial<Pick<Variation,'drag'|'massRatio'|'delay'>>
 }={}){
   const next=random(seed),jitter=(max:number)=>max*(2*next()-1)
@@ -76,7 +77,7 @@ export function episode(p:Protocol,controller:Profile,seed:number,options:{
       settings.gains=edit.gains
       cursor++
     }
-    const sample=source.step(settings,(event?.impulse??0)+(split?edit.impulse:0),jitter(spread.noise))
+    const sample=source.step(settings,(event?.impulse??0)+(split?edit.impulse:0),jitter(spread.noise),options.feedback)
     const value=reward(sample,p.weights).total
     score+=value
     outside=Math.abs(sample.position-sample.target)>=p.threshold?outside+1:0

@@ -1,3 +1,4 @@
+import {PolicyBattle} from './PolicyBattle'
 import {TimeMachine} from './TimeMachine'
 import {Directory} from './Directory'
 import {Sound} from './Sound'
@@ -24,6 +25,7 @@ export function Labs({apply,route,runs,book,open}:{open:(id:string)=>void,runs:S
   return <main className="wrap lab">
     <div className="labRow labBar"><Directory active={tab}/><Sound/></div>
     {tab==='Experiment Time Machine'&&<TimeMachine/>}
+    {tab==='Policy Battle'&&<PolicyBattle/>}
     {tab==='Control Lab'&&<Control apply={apply}/>}
     {tab==='Experiments'&&<Experiments runs={runs} book={book}/>}
     {tab==='Training Center'&&<Training book={book}/>}

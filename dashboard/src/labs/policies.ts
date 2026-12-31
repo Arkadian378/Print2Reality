@@ -6,12 +6,13 @@ export const example=[
 ]
 export function network(data:typeof example){
   if(!Array.isArray(data)||!data.length||data.length>6)throw Error('Use 1–6 dense layers.')
+  const bounded=(n:number)=>Number.isFinite(n)&&Math.abs(n)<=1e12
   let size=2
   for(const layer of data){
     const {weights,bias}=layer
     if(!Array.isArray(weights)||!Array.isArray(bias)||!weights.length||weights.length>32||
-      weights.length!==bias.length||!bias.every(Number.isFinite)||
-      weights.some(row=>!Array.isArray(row)||row.length!==size||!row.every(Number.isFinite)))throw Error('Check layer dimensions and numeric weights.')
+      weights.length!==bias.length||!bias.every(bounded)||
+      weights.some(row=>!Array.isArray(row)||row.length!==size||!row.every(bounded)))throw Error('Check layer dimensions and finite weights and biases up to ±1e12.')
     size=bias.length
   }
   if(size!==1)throw Error('Expected one output.')

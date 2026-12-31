@@ -211,3 +211,19 @@ test('Branch replay preserves queued commands, noise and the frozen prefix, then
   assert.equal(changes.length,1)
   assert.throws(()=>branch([],{...edit,after:599}))
 })
+
+test('Policy Battle controls the scenario, handles ties and compares dense feedback fairly',async()=>{
+  const {duel,verdict}=await load('duel')
+  const left=duel(protocol,42,'PID','SAC'),right=duel(protocol,42,'SAC','PID')
+  assert.deepEqual(left.a,right.b)
+  assert.deepEqual(left.a.variation,left.b.variation)
+  assert.equal(left.result.delta,-right.result.delta)
+  const tie=duel(protocol,42,'PPO','PPO')
+  assert.deepEqual(verdict([left.result,right.result,tie.result]),{delta:0,wins:1,losses:1,ties:1})
+  const zero={name:'zero',net:[{weights:[[0,0]],bias:[0]}]}
+  const custom=duel(protocol,42,zero,'PID')
+  assert.deepEqual(custom.b,left.a)
+  assert.ok(custom.a.samples.every(s=>s.action===0))
+  const {network}=await load('policies')
+  assert.throws(()=>network([{weights:[[1e300,1]],bias:[0]}]))
+})
