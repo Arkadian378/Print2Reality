@@ -68,11 +68,11 @@ export function Provenance({p,edit}:{p:Protocol,edit:(v:Protocol)=>void}){
       {!valid&&<p role="alert">Use a 7–40 character hexadecimal revision.</p>}
       <div className="labActions">
         <button disabled={!valid} onClick={()=>{const s=snapshot();save([...history,s]);branch(s.id);title('')}}>Save snapshot</button>
-        <button disabled={!valid} onClick={()=>exportJSON('reproduction',{...snapshot(),model:'rolllab-demo-v1',hz:50,dependencies:{react:version,three:REVISION},board:benchmark(p)})}>Export manifest</button>
+        <button disabled={!valid} onClick={()=>exportJSON('reproduction',{...snapshot(),model:'rolllab-demo-v2',hz:50,dependencies:{react:version,three:REVISION},board:benchmark(p)})}>Export manifest</button>
       </div>
       <Import label="Reproduce manifest" accept=".json" parse={text=>{
         const m=JSON.parse(text)
-        if(m.model!=='rolllab-demo-v1'||m.hz!==50)throw Error('Unsupported model or frequency.')
+        if(m.model!=='rolllab-demo-v2'||m.hz!==50)throw Error('Unsupported model or frequency.')
         const next=validate(m.protocol)
         const same=JSON.stringify(benchmark(next))===JSON.stringify(m.board)
         edit(next);branch('');choose(String(m.revision??''));tag(String(m.checkpoint??''));title(String(m.name??''))

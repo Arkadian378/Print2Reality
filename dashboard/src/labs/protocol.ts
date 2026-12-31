@@ -33,7 +33,11 @@ export function validate(p:Protocol){
   return p
 }
 export function random(seed:number){
+  // Mix adjacent seed numbers before the first parameter draw.
   let x=seed>>>0
+  x=Math.imul(x^(x>>>16),0x7feb352d)
+  x=Math.imul(x^(x>>>15),0x846ca68b)
+  x^=x>>>16
   return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
 }
 export function reward(s:Sample,w:Protocol['weights']){
@@ -49,14 +53,15 @@ export function episode(p:Protocol,controller:typeof profiles[number],seed:numbe
     delay:Math.floor(next()*(spread.delay+1)),start:-48+jitter(spread.start)}
   const source=new Demo(variation)
   const settings:Settings={task:'Hold position',controller,manual:0,target:0,gains:p.gains}
-  let index=0,score=0,first=-1
+  let index=0,score=0,first=-1,outside=0
   const samples=Array.from({length:12*hz},(_,i)=>{
     const event=p.events[index]?.tick===i?p.events[index++]:undefined
     if(event)settings.target=event.target
     const sample=source.step(settings,event?.impulse,jitter(spread.noise))
     const value=reward(sample,p.weights).total
     score+=value
-    if(first<0&&(Math.abs(sample.position-sample.target)>=p.threshold||Math.abs(sample.position)>=limit))first=i
+    outside=Math.abs(sample.position-sample.target)>=p.threshold?outside+1:0
+    if(first<0&&(outside>=15||Math.abs(sample.position)>=limit))first=i
     return {...sample,reward:value}
   })
   return {controller,seed,variation,first,score:score/samples.length,rms:rmse(samples.map(s=>s.target-s.position))!,samples}

@@ -155,3 +155,12 @@ test('Cinematic timeline respects cut boundaries and interpolates headings',asyn
   assert.ok(Math.abs(shotAt(sequence,.19).heading-47*Math.PI/180)<1e-8)
   assert.throws(()=>validateCuts([sequence[0],sequence[0]]))
 })
+
+test('Seeds explore the drag interval and failure detection tolerates a single target step',()=>{
+  const results=benchmark({...protocol,count:40})
+  const drags=results[0].trials.map(t=>t.variation.drag)
+  assert.ok(Math.max(...drags)-Math.min(...drags)>.11)
+  const p={...protocol,events:[protocol.events[0],{tick:599,target:120,impulse:0}]}
+  assert.equal(episode(p,'PID',42).first,-1)
+  assert.equal(episode({...p,threshold:1},'PID',42).first,14)
+})

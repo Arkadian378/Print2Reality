@@ -61,8 +61,10 @@ export function ResearchStudio(){
       <button onClick={()=>{edit(protocol);focus(0)}}>Reset protocol</button>
     </div>
     <small>Demo profiles only. PPO and SAC use hand-written feedback. Results describe this preview, including its simplified drag model.</small>
+    {mode!=='Reproducibility'&&<small>Trial {seed} · drag {display(run.variation.drag,' s⁻¹')} · mass ratio {display(run.variation.massRatio)} · delay {run.variation.delay*20} ms · start {display(run.variation.start,' mm')}</small>}
     {error&&<p role="alert">{error}</p>}
-    {mode==='Reproducibility'?<Provenance p={p} edit={edit}/>:<div className="labGrid">
+    <div hidden={mode!=='Reproducibility'}><Provenance p={p} edit={edit}/></div>
+    {mode!=='Reproducibility'&&<div className="labGrid">
       {mode===modes[0]&&<Events p={p} edit={edit}/>}
       {mode==='Reward Designer'&&<section className="panel labStack">
         <h2>Reward weights</h2>
@@ -78,7 +80,7 @@ export function ResearchStudio(){
         <h2>Monte Carlo Lab</h2>
         <Range name="Trials per profile" min={1} max={100} value={p.count} set={count=>edit({...p,count})}/>
         <Range name="Failure threshold (mm)" min={1} max={300} value={p.threshold} set={threshold=>edit({...p,threshold})}/>
-        <small>Paired seeds. A trial fails on first contact with an end stop or when absolute error reaches the threshold. Scores include the complete episode.</small>
+        <small>Paired seeds. A trial fails on first contact with an end stop or after 15 consecutive samples at or above the error threshold. Scores include the complete episode.</small>
         <DataTable columns={['Profile','RMSE mm ↓','SD mm','Reward','Failed']} rows={board.map(b=>[b.controller,display(b.rms),display(b.sd),display(b.score),b.failed+'/'+p.count])}/>
         {mode==='Failure Analysis'&&<><h2>Failed episodes · {failures.length}</h2>
           <DataTable columns={['Profile','Seed','First failure']} rows={failures.map(f=>[f.profile,f.seed,<button onClick={()=>{choose(f.profile);focus(f.seed-p.seed)}}>{f.first/hz} s</button>])}/></>}

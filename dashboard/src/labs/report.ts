@@ -50,7 +50,7 @@ export function report(p:Protocol,board:Board){
   ;['Seed range '+p.seed+' to '+(p.seed+p.count-1)+'     /     '+p.events.length+' events per episode',
     'PID gains     P '+num(g.kp)+'     I '+num(g.ki)+'     D '+num(g.kd),
     'Reward weights     tracking '+num(w.tracking)+'     tilt '+num(w.tilt)+'     motion '+num(w.motion),
-    'Failure at an end stop or an absolute error of at least '+num(p.threshold)+' mm.',
+    'Failure at an end stop or 15 successive samples with absolute error >= '+num(p.threshold)+' mm.',
     'SD is the sample standard deviation across seeds. Reward is averaged over all steps.'
   ].forEach((s,i)=>text(46,263-21*i,s))
   rect(46,140,500,1,ochre)
