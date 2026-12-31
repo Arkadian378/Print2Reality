@@ -23,3 +23,22 @@ header nav{gap:clamp(6px,1.3vw,24px)}
   header nav button svg{display:none}
   .lab .panel{padding:16px}
 }
+.labGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.labStack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.lab label{display:flex;flex-wrap:wrap;justify-content:space-between;color:#dccfbf;gap:8px;font-size:14px}
+.lab input,.lab select,.lab button{max-width:100%;min-width:0}
+.lab input:not([type=range],[type=checkbox]){background:#12110f;border:1px solid #554637;border-radius:6px;padding:8px;color:var(--cream)}
+.lab input[type=number]{width:100px}
+.lab input[type=range],.labPlot svg:not(.lucide){width:100%;display:block}
+.labPlot .labRow{margin-bottom:14px}
+.lab output{color:var(--mint);font:14px var(--mono)}
+.lab button[aria-pressed=true]{border-color:#b9874c;color:var(--gold);background:#352819}
+.lab [role=alert]{color:#ffb198}
+.labStats{display:flex;gap:16px;flex-wrap:wrap}
+.labStats>div{flex:1;min-width:110px}
+.labStats strong{display:block;color:var(--gold);font:22px/1.6 var(--mono)}
+.labTabs{display:flex;gap:6px;flex-wrap:wrap}
+.labTabs button{background:transparent;border-color:transparent;color:var(--muted)}
+.labTabs button[aria-pressed=true]{background:#2c231a;border-color:#554433}
+@media(max-width:800px){.labGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.labTabs button{padding:0 7px;font-size:13px}}

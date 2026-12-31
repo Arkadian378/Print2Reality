@@ -1,20 +1,21 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useRef,useState} from 'react'
-import {House,LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen,Save,
+import {FlaskConical,House,LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen,Save,
   Play, Pause, RotateCcw, Zap, Download, CircleHelp, X, Trash2,
   Timer, Boxes, Crosshair, Check} from 'lucide-react'
-import {controllers,tasks,initial,hz,preview,type Settings} from './model'
+import {Demo,controllers,tasks,initial,hz,preview,type Settings} from './model'
 import {listRuns,readRun,saveRun,deleteRun,download,type Run,type Summary} from './archive'
 import {ChartPanel,Metrics,Twin,keys,type Signal} from './views'
 import './style.css'
 import {useNotebook} from './journal/Notebook'
 import {Journal} from './journal/Journal'
 
+import {Labs} from './labs/Labs'
 import {Hub} from './labs/Hub'
 import './labs/labs.css'
 
-const tabs=['Home','Workbench','Telemetry','Runs','Journal'] as const
-const icons=[House,LayoutDashboard,ChartNoAxesCombined,Archive,BookOpen]
+const tabs=['Home','Workbench','Telemetry','Runs','Labs','Journal'] as const
+const icons=[House,LayoutDashboard,ChartNoAxesCombined,Archive,FlaskConical,BookOpen]
 const cap=hz*600
 function stamp(t:number) {
   const pad=(v:number)=>String(Math.floor(v)).padStart(2,'0')
@@ -70,8 +71,9 @@ function Controls({settings,change,kick}:{settings:Settings,change:(s:Settings)=
 
 function App(){
   type Page=typeof tabs[number]
-  const route=()=>tabs.find(t=>'#'+t.toLowerCase()===location.hash)??'Home'
+  const route=()=>tabs.find(t=>'#'+t.toLowerCase()===location.hash.split('/')[0])??'Home'
   const [page,setPage]=useState<Page>(route)
+  const [lab,setLab]=useState(location.hash.split('/')[1]??'')
   const [project,selectProject]=useState('rolllab')
   function navigate(tab:Page){
     setPage(tab)
@@ -79,7 +81,7 @@ function App(){
     window.scrollTo(0,0)
   }
   useEffect(()=>{
-    const sync=()=>setPage(route())
+    const sync=()=>{setPage(route());setLab(location.hash.split('/')[1]??'')}
     window.addEventListener('hashchange',sync)
     return ()=>window.removeEventListener('hashchange',sync)
   },[])
@@ -95,6 +97,7 @@ function App(){
   const [replay,setReplay]=useState<Run|null>(null)
   const cursor=useRef(0)
   const impulse=useRef(0)
+  const scheduled=useRef<{at:number,kick:number}|null>(null)
   const [notice,setNotice]=useState('')
   const [help,setHelp]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -113,7 +116,7 @@ function App(){
   },[notice])
   useEffect(()=>{if(help)dialog.current?.showModal()},[help])
   useEffect(()=>{
-    if(paused||page==='Journal'||page==='Home')return
+    if(paused||page==='Labs'||page==='Journal'||page==='Home')return
     let frame=0,previous=performance.now(),carry=0
     function tick(now:number){
       carry+=Math.min(.2,(now-previous)/1000)*speed*hz
@@ -127,6 +130,10 @@ function App(){
           if(cursor.current===replay.samples.length-1)setPaused(true)
         } else {
           for(let i=0;i<steps;i++){
+            if(scheduled.current&&Math.round(engine.samples.at(-1)!.t*hz)+1===scheduled.current.at){
+              impulse.current+=scheduled.current.kick
+              scheduled.current=null
+            }
             engine.samples.push(engine.source.step(settings,impulse.current))
             impulse.current=0
           }
@@ -147,6 +154,7 @@ function App(){
   function reset(){
     if(replay){scrub(0);return}
     impulse.current=0
+    scheduled.current=null
     Object.assign(engine,preview(settings,0))
     setSample(engine.samples[0])
   }
@@ -171,12 +179,21 @@ function App(){
         const Icon=icons[i]
         return <button key={tab} onClick={()=>navigate(tab)} aria-current={page===tab?'page':undefined}><Icon/>{tab}</button>
       })}</nav>
-      {page==='Home'?<span className="serial">PROJECT HUB</span>:page==='Journal'?<span className="serial">PROJECT JOURNAL</span>:<div className="tools">
+      {page==='Labs'?<span className="serial">LABS</span>:page==='Home'?<span className="serial">PROJECT HUB</span>:page==='Journal'?<span className="serial">PROJECT JOURNAL</span>:<div className="tools">
         <span className="source"><i/>{replay?'Demo replay':'Simulated data'}</span>
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={id=>{selectProject(id);navigate('Journal')}}/>:
+    {page==='Labs'?<Labs route={lab} apply={(s,at,kick)=>{
+      setSettings(s);setReplay(null);setPaused(false);impulse.current=0
+      Object.assign(engine,preview(s,0))
+      if(at===0&&kick){
+        const fresh=new Demo()
+        Object.assign(engine,{source:fresh,samples:[fresh.step(s,kick)]})
+      }
+      scheduled.current=at&&kick?{at:Math.round(at*hz),kick}:null
+      setSample(engine.samples[0]);navigate('Workbench')
+    }}/>:page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={id=>{selectProject(id);navigate('Journal')}}/>:
     page==='Journal'?<Journal initialProject={project} key={Number(notebook.connected)} notebook={notebook} runs={runs} play={playRun}/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
