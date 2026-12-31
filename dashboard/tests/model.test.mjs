@@ -53,3 +53,11 @@ test('PID terms reconstruct the raw demand and accept zero gains',()=>{
   assert.ok(zero.every(s=>s.action===0))
   assert.equal(preview({...initial,controller:'Manual'}).samples[0].terms,undefined)
 })
+
+test('Forked controller memory and queued commands evolve independently',()=>{
+  const {source}=preview({...initial,task:'Hold position',target:0},3)
+  const copy=source.fork({drag:.32,massRatio:1})
+  const settings={...initial,task:'Hold position',target:0}
+  const expected=Array.from({length:40},()=>source.step(settings))
+  assert.deepEqual(Array.from({length:40},()=>copy.step(settings)),expected)
+})

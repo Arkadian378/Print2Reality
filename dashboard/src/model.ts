@@ -45,6 +45,19 @@ export class Demo implements SampleSource {
   private integral = 0
   private lastController?:Settings['controller']
 
+  // Copy the controller memory and pending commands at a sample boundary.
+  fork(parameters:Pick<Variation,'drag'|'massRatio'>){
+    const branch=new Demo({...this.variation,...parameters})
+    branch.tick=this.tick
+    branch.x=this.x
+    branch.v=this.v
+    branch.angle=this.angle
+    branch.integral=this.integral
+    branch.lastController=this.lastController
+    branch.queue=this.queue.slice()
+    return branch
+  }
+
   step({controller,task,target:amplitude,manual,gains=defaultGains}:Settings, impulse = 0,observationNoise=0):Sample {
     const t = this.tick++ / hz
     const target = amplitude * (task === 'Wave tracking' ? Math.sin(t*1.12)

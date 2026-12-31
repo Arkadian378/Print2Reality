@@ -1,4 +1,4 @@
-import {Demo,defaultGains,hz,limit,type Sample,type Settings} from '../model'
+import {Demo,defaultGains,hz,limit,type Sample,type Settings,type Variation,type Gains} from '../model'
 import {rmse} from './analysis'
 
 export const profiles=['PID','PPO','SAC'] as const
@@ -46,18 +46,37 @@ export function reward(s:Sample,w:Protocol['weights']){
   const motion=-w.motion*Math.abs(s.velocity)/500
   return {tracking,tilt,motion,total:tracking+tilt+motion}
 }
-export function episode(p:Protocol,controller:typeof profiles[number],seed:number){
+export type Profile=typeof profiles[number]
+export type Change=Pick<Variation,'drag'|'massRatio'>&{after:number,controller:Profile,gains:Gains,impulse:number}
+export function branch(history:Change[],edit:Change){
+  if(!Number.isInteger(edit.after)||edit.after<0||edit.after>=12*hz-1||
+    !profiles.includes(edit.controller)||!(edit.massRatio>=.2&&edit.massRatio<=1.8)||
+    !(edit.drag>=0&&edit.drag<=.64)||!(Math.abs(edit.impulse)<=500)||
+    ![edit.gains.kp,edit.gains.ki,edit.gains.kd].every(v=>v>=0&&v<=1))throw Error('Invalid branch settings.')
+  return [...history.filter(change=>change.after<edit.after),edit]
+}
+export function episode(p:Protocol,controller:Profile,seed:number,options:{
+  changes?:Change[],parameters?:Partial<Pick<Variation,'drag'|'massRatio'|'delay'>>
+}={}){
   const next=random(seed),jitter=(max:number)=>max*(2*next()-1)
   const {spread}=p
   const variation={drag:.32+jitter(spread.drag),massRatio:1+jitter(spread.massRatio),
-    delay:Math.floor(next()*(spread.delay+1)),start:-48+jitter(spread.start)}
-  const source=new Demo(variation)
+    delay:Math.floor(next()*(spread.delay+1)),start:-48+jitter(spread.start),...options.parameters}
+  let source=new Demo(variation),cursor=0
   const settings:Settings={task:'Hold position',controller,manual:0,target:0,gains:p.gains}
   let index=0,score=0,first=-1,outside=0
   const samples=Array.from({length:12*hz},(_,i)=>{
     const event=p.events[index]?.tick===i?p.events[index++]:undefined
     if(event)settings.target=event.target
-    const sample=source.step(settings,event?.impulse,jitter(spread.noise))
+    const edit=options.changes?.[cursor]
+    const split=edit&&edit.after===i-1
+    if(split){
+      source=source.fork({drag:edit.drag,massRatio:edit.massRatio})
+      settings.controller=edit.controller
+      settings.gains=edit.gains
+      cursor++
+    }
+    const sample=source.step(settings,(event?.impulse??0)+(split?edit.impulse:0),jitter(spread.noise))
     const value=reward(sample,p.weights).total
     score+=value
     outside=Math.abs(sample.position-sample.target)>=p.threshold?outside+1:0

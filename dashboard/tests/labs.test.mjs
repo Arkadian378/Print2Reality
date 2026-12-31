@@ -189,3 +189,25 @@ test('Plot reduction preserves narrow spikes, time order and endpoints',async()=
   assert.equal(reduced.at(-1),points.at(-1))
   assert.ok(reduced.every(([x],i)=>!i||x>reduced[i-1][0]))
 })
+
+test('Branch replay preserves queued commands, noise and the frozen prefix, then adds a single kick',async()=>{
+  const {branch}=await load('protocol')
+  const p={...protocol,spread:{...protocol.spread,delay:20}}
+  const original=episode(p,'PID',42)
+  assert.ok(original.variation.delay>0)
+  const {drag,massRatio}=original.variation
+  const edit={after:299,controller:'PID',gains:p.gains,drag,massRatio,impulse:0}
+  const rerun=changes=>episode(p,'PID',42,{changes}).samples
+  assert.deepEqual(rerun(branch([],edit)),original.samples)
+  const changes=branch([],{...edit,impulse:100,controller:'SAC',drag:.5,massRatio:1.6})
+  const samples=rerun(changes)
+  assert.deepEqual(samples.slice(0,300),original.samples.slice(0,300))
+  assert.equal(samples[300].impulse,290)
+  assert.equal(samples[301].impulse,0)
+  assert.equal(samples[300].controller,'SAC')
+  const child=branch(changes,{...edit,after:430})
+  assert.deepEqual(rerun(child).slice(0,431),samples.slice(0,431))
+  assert.deepEqual(branch(child,edit),[edit])
+  assert.equal(changes.length,1)
+  assert.throws(()=>branch([],{...edit,after:599}))
+})
