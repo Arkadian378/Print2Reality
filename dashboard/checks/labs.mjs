@@ -11,11 +11,16 @@ try{
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
   const button=name=>page.getByRole('button',{name,exact:true})
+  async function visit(name){
+    await page.locator('.labMenu summary').click()
+    await page.locator('.labMenu .labShortcuts').getByRole('button',{name,exact:true}).click()
+    await page.getByRole('heading',{name,exact:true}).waitFor()
+  }
   const file=(name,text)=>({name,mimeType:'text/csv',buffer:Buffer.from(text)})
   const sample=file('trace.csv','time_s,position_mm,target_mm,action_raw_deg,source,controller,angle_deg,latency_ms\n0,2,0,1,test,probe,0,10\n1,0,0,0,test,probe,0,7')
   await page.goto(new URL('../dist/index.html',import.meta.url).href)
   const pages=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin','Showcase',
-    'Research Studio','Policy Lab','Instruments','Workshop','Motion Lab','Virtual Laboratory']
+    'Research Studio','Policy Lab','Instruments','Workshop','Motion Lab','Virtual Laboratory','Experiment Time Machine','Policy Battle','Co-Design']
   async function check(width,name){
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
     assert.ok(overflow<=1,name+' overflows at '+width+'px by '+overflow+'px')
@@ -26,11 +31,33 @@ try{
     await button('Home').click()
     await page.locator('.labShortcuts').waitFor()
     await check(width,'Home')
+    const search=page.getByLabel('Find a laboratory')
+    await search.fill('freeze')
+    await page.locator('.labShortcuts a[href="#labs/experiment-time-machine"]').waitFor()
+    assert.equal(await page.locator('.labShortcuts a').count(),1)
+    await search.fill('')
     await page.locator('.labShortcuts a').first().click()
     for(const name of pages){
-      await page.locator('.labMenu summary').click()
-      await button(name).click()
-      await page.getByRole('heading',{name,exact:true}).waitFor()
+      await visit(name)
+      if(name==='Experiment Time Machine'){
+        await page.getByLabel('Replay frame',{exact:true}).fill('299')
+        await button('Freeze here').click()
+        await page.getByLabel('Next controller').selectOption('SAC')
+        await button('Create branch').click()
+        await button('Branch 1').waitFor()
+        await button('Play').click()
+        await button('Pause').click()
+      }
+      if(name==='Policy Battle'){
+        await button('Run series').click()
+        await button('Export results').waitFor()
+        await button('Angle').click()
+      }
+      if(name==='Co-Design'){
+        await button('Evaluate grid').click()
+        await button('Preview best').click()
+        await page.getByRole('heading',{name:/Ranking ·/}).waitFor()
+      }
       if(name==='Experiments'){
         await button('Add three demos').click()
         await page.getByLabel('Import telemetry CSV').setInputFiles(sample)
@@ -98,7 +125,7 @@ try{
       await check(width,name)
     }
   }
-  await button('Control Lab').click()
+  await visit('Control Lab')
   await page.getByLabel('Preset name').fill('Test')
   await button('Save preset').click()
   await button('Test').click()
