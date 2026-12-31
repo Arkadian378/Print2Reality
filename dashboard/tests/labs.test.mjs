@@ -227,3 +227,22 @@ test('Policy Battle controls the scenario, handles ties and compares dense feedb
   const {network}=await load('policies')
   assert.throws(()=>network([{weights:[[1e300,1]],bias:[0]}]))
 })
+
+test('Co-Design fixes only the selected dimensions and ranks full paired trials',async()=>{
+  const {candidates,previewDesign,assess,rank}=await load('design')
+  const grid=candidates('delay','kp')
+  const p={...protocol,count:3}
+  assert.equal(grid.length,25)
+  const d=grid[12]
+  const a=previewDesign(p,42,d),b=episode(p,'PID',42)
+  assert.deepEqual(a.variation,{...b.variation,delay:4})
+  assert.deepEqual(a.samples,episode(p,'PID',42,{parameters:{delay:4}}).samples)
+  const rows=grid.map(cell=>assess(p,cell))
+  assert.equal(rows[12].rms,[42,43,44].reduce((sum,seed)=>sum+previewDesign(p,seed,d).rms,0)/3)
+  for(const key of ['failed','rms','effort']){
+    const sorted=rank(rows,key)
+    assert.equal(sorted[0][key],Math.min(...rows.map(r=>r[key])))
+    assert.equal(rows[sorted[0].index].rms,sorted[0].rms)
+  }
+  assert.equal(candidates('massRatio','ki')[0].setting,0)
+})

@@ -121,3 +121,7 @@ header nav{gap:clamp(6px,1.3vw,24px)}
 @media(max-width:580px){.labShortcuts{grid-template-columns:minmax(0,1fr)}.labMenu{min-width:min(100%,190px)}}
 .pairedStage{height:clamp(260px,36vh,460px);overflow:hidden;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at center,#352719,#100e0c 78%)}
 @media(prefers-reduced-motion:reduce){.lab *{scroll-behavior:auto;transition:none;animation:none}}
+.designGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;text-align:center;gap:4px;font:clamp(10px,1.1vw,14px) var(--mono);color:#e8d8bf}
+.designRow{display:contents}
+.lab .designGrid button{font:inherit;padding:0;min-height:44px;color:var(--cream)}
+.lab .designGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold);color:white}

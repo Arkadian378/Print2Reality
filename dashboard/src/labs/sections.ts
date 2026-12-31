@@ -1,4 +1,4 @@
-import {Swords,History,Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+import {Grid3X3,Swords,History,Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
 
 export const categories=[
   {title:'Control & motion',labs:[
@@ -16,6 +16,7 @@ export const categories=[
   ]},
   {title:'Build & measure',labs:[
     ['Engineering Lab',Boxes,'Explore the assembly and STL revisions.'],
+    ['Co-Design',Grid3X3,'Sweep a demo parameter against a PID gain.'],
     ['Instruments',Gauge,'Fit response data and inspect sensor logs.'],
     ['Vision Lab',ScanEye,'Track a target in a camera frame.'],
     ['Workshop',Wrench,'Manage parts, printing, spending and repairs.'],
