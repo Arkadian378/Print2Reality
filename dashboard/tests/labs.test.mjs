@@ -246,3 +246,23 @@ test('Co-Design fixes only the selected dimensions and ranks full paired trials'
   }
   assert.equal(candidates('massRatio','ki')[0].setting,0)
 })
+
+test('Timeline imports validate lineage, protocol bounds and numeric inputs before replay',async()=>{
+  const {restoreTimelines,root}=await load('timelines')
+  const change={after:104,impulse:130,drag:.1,massRatio:1,gains:protocol.gains,controller:'PID'}
+  const file={model:'rolllab-demo-v2',protocol,seed:42,paths:[root,{parent:0,changes:[change]},
+    {parent:1,changes:[change,{...change,after:200}]}]}
+  const loadFile=()=>restoreTimelines(JSON.stringify(file))
+  assert.deepEqual(loadFile().paths,file.paths)
+  file.paths[2].changes[0]={...change,impulse:0}
+  assert.throws(loadFile)
+  file.paths.pop()
+  file.paths[1].parent=1
+  assert.throws(loadFile)
+  file.paths[1].parent=0
+  file.paths[1].changes[0].impulse='130'
+  assert.throws(loadFile)
+  file.paths.pop()
+  file.seed=-1
+  assert.throws(loadFile)
+})

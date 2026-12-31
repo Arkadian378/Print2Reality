@@ -50,6 +50,7 @@ export type Profile=typeof profiles[number]
 export type Change=Pick<Variation,'drag'|'massRatio'>&{after:number,controller:Profile,gains:Gains,impulse:number}
 export function branch(history:Change[],edit:Change){
   if(!Number.isInteger(edit.after)||edit.after<0||edit.after>=12*hz-1||
+    ![edit.massRatio,edit.drag,edit.impulse,edit.gains.kp,edit.gains.ki,edit.gains.kd].every(Number.isFinite)||
     !profiles.includes(edit.controller)||!(edit.massRatio>=.2&&edit.massRatio<=1.8)||
     !(edit.drag>=0&&edit.drag<=.64)||!(Math.abs(edit.impulse)<=500)||
     ![edit.gains.kp,edit.gains.ki,edit.gains.kd].every(v=>v>=0&&v<=1))throw Error('Invalid branch settings.')

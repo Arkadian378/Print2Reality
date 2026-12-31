@@ -2,20 +2,20 @@ import {useMemo,useState} from 'react'
 import {csv,hz} from '../model'
 import {branch,episode,type Change} from './protocol'
 import {display,saveFile} from './Plot'
-import {DataTable,Range,exportJSON} from './tools'
+import {DataTable,Import,Range,exportJSON} from './tools'
 import {PairReplay,ProfileSelect,Scenario,useScenario} from './PairReplay'
 
-type Path={parent:number,changes:Change[]}
-const root:Path={parent:0,changes:[]}
+import {root,restoreTimelines} from './timelines'
 function label(i:number){return i?'Branch '+i:'Original PID'}
 
 export function TimeMachine(){
-  const p=useScenario()
+  const scenario=useScenario()
+  const [p,load]=useState(scenario)
   const [seed,select]=useState(p.seed)
   const [paths,save]=useState([root])
   const [active,choose]=useState(0),[reference,compare]=useState(0)
   const [draft,edit]=useState<Change>()
-  const runs=useMemo(()=>paths.map(path=>episode(p,'PID',seed,path)),[p,seed,paths])
+  const runs=useMemo(()=>paths.map(path=>episode(p,'PID',seed,{changes:path.changes})),[p,seed,paths])
   const a=runs[active],b=runs[reference]
   const current=paths[active].changes
   function freeze(after:number){
@@ -58,7 +58,13 @@ export function TimeMachine(){
         <button onClick={()=>exportJSON('timelines',{model:'rolllab-demo-v2',protocol:p,seed,paths})}>Export timelines</button>
         <button disabled={paths.length===1} onClick={()=>{edit(undefined);save([root]);choose(0);compare(0)}}>Clear branches</button>
       </div></div>
-      <small>Session only. Export before leaving. The PID integral and pending commands carry over. Switching controller resets the integral. Mass only scales drag.</small>
+      <Import label="Restore timelines JSON" accept=".json" parse={text=>{
+        const file=restoreTimelines(text)
+        load(file.protocol);select(file.seed);save(file.paths);edit(undefined)
+        choose(file.paths.length-1);compare(file.paths.at(-1)!.parent)
+      }}/>
+      {p!==scenario&&<small role="status">Playing the imported scenario. Research Studio settings are unchanged.</small>}
+      <small>Session only. Export before leaving or replacing this session. The PID integral and pending commands carry over. Switching controller resets the integral. Mass only scales drag.</small>
       <DataTable columns={['Timeline','Parent','Frozen (s)','Controller','Extra mm/s','Mass ratio','Drag s⁻¹','RMSE mm']} rows={paths.map(({changes,parent},i)=>{
         const c=changes.at(-1)
         return [<button aria-pressed={i===active} onClick={()=>{choose(i);compare(parent);edit(undefined)}}>{label(i)}</button>,i?label(parent):'—',
