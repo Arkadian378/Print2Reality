@@ -76,9 +76,12 @@ function App(){
   const [lab,setLab]=useState(location.hash.split('/')[1]??'')
   const [project,selectProject]=useState('rolllab')
   function navigate(tab:Page){
-    setPage(tab)
+    if(location.hash==='#'+tab.toLowerCase()){window.scrollTo(0,0);return}
     location.hash=tab.toLowerCase()
-    window.scrollTo(0,0)
+  }
+  function openProject(id:string){
+    selectProject(id)
+    navigate('Journal')
   }
   useEffect(()=>{
     const sync=()=>{
@@ -108,7 +111,7 @@ function App(){
   const [confirmId,confirm]=useState<number>()
   const samples=replay?.samples??engine.samples
   const end=replay?cursor.current+1:samples.length
-  const data=samples.slice(Math.max(0,end-seconds*hz-1),end)
+  const data=page==='Workbench'||page==='Telemetry'?samples.slice(Math.max(0,end-seconds*hz-1),end):[]
   const shown=replay?{...settings,controller:sample.controller,task:sample.task,target:sample.target,manual:sample.action}:settings
   function saveError(){setNotice('Local storage unavailable. Export CSV to keep a copy.')}
   async function refresh(){setRuns((await listRuns()).reverse())}
@@ -188,13 +191,13 @@ function App(){
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Labs'?<Labs open={id=>{selectProject(id);navigate('Journal')}} runs={runs} book={notebook.book} route={lab} apply={(s,at,kick)=>{
+    {page==='Labs'?<Labs open={openProject} runs={runs} book={notebook.book} route={lab} apply={(s,at,kick)=>{
       setSpeed(1);setSettings(s);setReplay(null);setPaused(false);impulse.current=0
       const source=new Demo()
       Object.assign(engine,{source,samples:[source.step(s,at===0?kick:0)]})
       scheduled.current=at&&kick?{at:Math.round(at*hz),kick}:null
       setSample(engine.samples[0]);navigate('Workbench')
-    }}/>:page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={id=>{selectProject(id);navigate('Journal')}}/>:
+    }}/>:page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={openProject}/>:
     page==='Journal'?<Journal initialProject={project} key={Number(notebook.connected)} notebook={notebook} runs={runs} play={playRun}/>:<main className="wrap">
       <div className="pageTitle">
         <div><h1>RollLab</h1><span className="serial">P2R–01</span><span className="description">Ball &amp; Beam</span></div>
