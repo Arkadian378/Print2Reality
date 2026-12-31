@@ -85,7 +85,7 @@ function App(){
     window.addEventListener('hashchange',sync)
     return ()=>window.removeEventListener('hashchange',sync)
   },[])
-  const notebook=useNotebook(page==='Journal'||page==='Home')
+  const notebook=useNotebook(page==='Journal'||page==='Home'||page==='Labs')
   const [settings,setSettings]=useState(initial)
   const [paused,setPaused]=useState(false)
   const [speed,setSpeed]=useState(1)
