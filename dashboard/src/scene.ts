@@ -320,7 +320,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
       readout.classList.toggle('right',x<50)
     }
   }
-  function show(s:Sample) {
+  function show(s:Pick<Sample,'position'|'angle'|'target'>) {
     beam.rotation.z=-s.angle*Math.PI/180
     sphere.position.x=s.position*.03
     sphere.rotation.z=-sphere.position.x/.373
@@ -329,7 +329,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     // Close the linkage triangle with a fixed crank and connecting rod.
     direction.subVectors(end,arm.position)
     const d=direction.length()
-    arm.rotation.z=Math.atan2(direction.y,direction.x)-Math.acos((d*d+.63**2-.66**2)/(2*d*.63))
+    arm.rotation.z=Math.atan2(direction.y,direction.x)-Math.acos(T.MathUtils.clamp((d*d+.63**2-.66**2)/(2*d*.63),-1,1))
     tip.set(.63,0,0).applyQuaternion(arm.quaternion).add(arm.position)
     direction.subVectors(end,tip)
     link.position.lerpVectors(tip,end,.5)

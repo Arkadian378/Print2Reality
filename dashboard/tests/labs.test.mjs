@@ -60,3 +60,14 @@ test('Two-point calibration is signed along the reference axis',()=>{
   assert.equal(project(b,a,b,100),50)
   assert.equal(project(a,b,b,100),undefined)
 })
+
+test('Replay aligns irregular observations without extrapolation',async()=>{
+  const {align}=await load('telemetry')
+  const reference=[{t:0,position:0,angle:0},{t:2,position:4,angle:2}]
+  const observed=[{t:1,position:2,angle:3},{t:4,position:2,angle:3}]
+  const rows=align(reference,observed,.5,2,-1)
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].delta,0)
+  assert.equal(rows[0].tilt,1.5)
+  assert.equal(align(reference,observed,5,1,0).length,0)
+})

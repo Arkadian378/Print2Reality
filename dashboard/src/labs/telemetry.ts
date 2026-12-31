@@ -56,3 +56,14 @@ export function interpolate(data:Frame[],time:number){
   const ratio=(time-a.t)/(b.t-a.t||1)
   return {position:a.position+(b.position-a.position)*ratio,angle:a.angle!+(b.angle!-a.angle!)*ratio}
 }
+
+export function align(reference:Frame[],observed:Frame[],offset:number,scale:number,bias:number){
+  return observed.flatMap(row=>{
+    const t=row.t+offset
+    const model=interpolate(reference,t)
+    if(!model)return []
+    const position=row.position*scale+bias
+    return [{t,model,position,angle:row.angle!,latency:row.latency,
+      delta:position-model.position,tilt:row.angle!-model.angle}]
+  })
+}

@@ -3,7 +3,7 @@ import {createScene} from '../scene'
 import type {Sample} from '../model'
 import {Schematic} from '../views'
 
-type Props={sample:Sample,heading?:number,blueprint?:boolean,front?:boolean}
+type Props={sample:Pick<Sample,'position'|'angle'|'target'>,heading?:number,blueprint?:boolean,front?:boolean}
 export function Stage({sample,heading,blueprint,front}:Props){
   const canvas=useRef<HTMLCanvasElement>(null)
   const scene=useRef<ReturnType<typeof createScene>|null>(null)
