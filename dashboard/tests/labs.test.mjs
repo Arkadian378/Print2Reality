@@ -17,3 +17,15 @@ test('Response separates holds, impulses and tracking',()=>{
   assert.equal(rmse([3,-3]),3)
   assert.equal(rmse([]),undefined)
 })
+
+const {telemetry,histogram,interpolate}=await load('telemetry')
+test('CSV rejects missing, duplicate and malformed measurements',()=>{
+  const header='time_s,position_mm,angle_deg,action_raw_deg,target_mm,controller,source\n'
+  const first='0,1,2,-1,0,PID,demo\n'
+  for(const tail of [first,'1,,2,0,1','2,NaN,0,0,0'])assert.throws(()=>telemetry(header+first+tail,'bad'))
+  const {data,label}=telemetry(header+first+'2,5,4,0,1,Manual,demo','trial')
+  assert.match(label,/demo · Mixed/)
+  assert.deepEqual(histogram(data),[[-1,50],[0,50]])
+  assert.deepEqual(interpolate(data,1),{position:3,angle:3})
+  assert.equal(interpolate(data,3),undefined)
+})
