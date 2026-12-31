@@ -28,6 +28,43 @@ Home is the starting page. Select a project card to inspect its latest linked ST
 | Engineering Lab | `#labs/engineering-lab` | Select a group, play the assembly tour, enter reusable quantities and inspect two STL files. |
 | Digital Twin | `#labs/digital-twin` | Compare the two PID demos, then load paired traces and an optional recording. |
 | Showcase | `#labs/showcase` | Choose a saved replay or CSV, attach a video, set its offset and enter fullscreen. |
+| Research Studio | `#labs/research-studio` | Insert a target step and impulse. Compare matching seeds, select a failure and export the report. |
+| Policy Lab | `#labs/policy-lab` | Click the action map, inspect a neuron and play the multi-agent example. |
+| Instruments | `#labs/instruments` | Fit motion coefficients, inspect a sensor log or verify a calibration. |
+| Workshop | `#labs/workshop` | Add a print, reusable part, maintenance record, quote or project relationship. |
+| Motion Lab | `#labs/motion-lab` | Compare trajectories, inspect force estimates and toggle transparent housings. |
+| Virtual Laboratory | `#labs/virtual-laboratory` | Select a bench, orbit the preview and open its project journal. |
+
+### Run a reproducible browser experiment
+
+1. Open **Research Studio**. The Scenario Editor samples 12 seconds at 50 Hz. The initial reference starts at tick zero. Each subsequent event holds a target in millimetres and optionally adds a single velocity impulse in mm/s. Insert a cue in a free interval, then adjust the controls. Restarting a protocol changes the active configuration. Save named versions in **Reproducibility** first.
+2. **Reward Designer** adds three weighted terms. Tracking is one minus absolute error divided by 300 mm. Tilt and motion subtract absolute tilt divided by 8° and absolute velocity divided by 500 mm/s respectively. These scores are specific to Research Studio. The other workbench views retain their original reward.
+3. **Domain Randomization** varies initial position, drag, relative mass and integer command delay once per episode. It adds independent uniform measurement noise at each step. Relative mass divides the viscous drag coefficient in this simplified preview. The sensitivity chart varies one distribution width at five settings, keeping the other ranges and PID seeds fixed.
+4. **Benchmark Arena** evaluates 1 to 100 consecutive seeds per profile. All profiles receive the same parameter draws and noise sequence for each seed. The ranking sorts by mean episode RMSE. The SD column uses the sample standard deviation across seeds. PPO and SAC here are hand-written demonstrations. This comparison cannot establish performance of learned policies.
+5. **Failure Analysis** flags contact with an end stop or 15 consecutive samples at or above the absolute error threshold. Click a failure time to inspect up to three prior seconds. Scores include the full episode. A large reference step can cause a failure even if the controller later recovers.
+6. In **Reproducibility**, save a snapshot, edit the protocol and save again to branch from the selected snapshot. Select an earlier node to restore its configuration. Enter a verified revision and optional checkpoint reference. **Load public history** queries the public GitHub commits and releases endpoints on demand. Only the repository name and fixed query parameters go to the API. No notebook data, filenames, tokens or local revisions are sent. The newest commit may differ from the build in use.
+7. Export the manifest, PDF report, LaTeX table and per-trial CSV. The manifest contains the protocol, reference metadata, runtime library versions and trial results. Import it to rerun the model and compare the results. Use the same dashboard checkout and lockfile when reproducing a run. Browser math can differ in the last decimal places. Checkpoint references do not load or execute files.
+
+### Inspect a policy or team
+
+**Policy Lab** reads a JSON array with 1 to 6 dense layers. Each layer has `weights` (one row per output neuron) and `bias` (one number per output neuron). Use at most 32 neurons per layer and one final output. The example uses two inputs, position divided by 150 mm and velocity divided by 500 mm/s. Every layer applies tanh, then the scalar output is multiplied by 8°. Only use weights with the same observation scaling, architecture and action convention. This inspector runs independently of the benchmark.
+
+The **MARL Inspector** accepts up to 50,000 CSV rows with `time_s,agent,observation,action,reward,to,message`. Use a unique agent per timestamp. Reward and time are numeric. Observations and actions may contain quoted vector text. The last two fields are optional. The frame view shows records present at the selected timestamp and supports groups of six agent reward curves.
+
+### Bench tools
+
+- **System Identification** fits acceleration to a gain times the sine of the applied angle minus drag times the previous velocity. Use the Digital Twin columns plus `velocity_mm_s`. Synchronize measurements first. The tool excludes marked impulses and end-stop samples. Differencing amplifies measurement noise. A low fitting error alone gives no independent hardware validation.
+- **Hardware Health** reads `time_s` and any combination of `temperature_c,voltage_v,current_a`. Use strictly increasing timestamps and up to 100,000 rows. Connect a notebook with auto-refresh and select a linked `.health.csv` file to monitor changing exports. Thresholds highlight records for review. No safety interlock or actuator connection is provided.
+- **Calibration Wizard** computes a scale and offset from two pairs of sensor readings and reference values. Use a third reading to inspect the residual before saving. Checks remain local and have no automatic effect on a device.
+- **Workshop** records print duration, material, mass and outcome, shared part availability, service history and quotations. The budget multiplies unit quotes by quantities and subtracts reusable quantities before adding shipping. Actual expenses come only from the read-only project ledger. Avoid duplicating delivery charges. The graph includes notebook entries, studies and local records. Enter matching subject and object names to connect components, issues and decisions. CSV and JSON exports are manual backups. The Engineering Lab checklist covers the six illustrated groups and is separate from manufacturing instructions.
+- **Motion Lab** uses the Digital Twin CSV format and optional velocity. The second trajectory is interpolated at elapsed times from the first. Velocity and acceleration use finite differences where needed. Axial force uses the assumed mass times acceleration. Gravity moment uses the ball position as the lever arm with a cosine correction. Arrow lengths are compressed independently and values are illustrative. The heatmap counts samples in 5 mm bins, so unequal sampling rates affect density.
+- **Virtual Laboratory** creates a bench per notebook project. Selecting a bench loads its latest linked STL when readable, subject to the journal mesh size limit. Orbit or use the project buttons. An abstract wireframe marks a concept without a model.
+
+### Present and record
+
+In **Showcase**, set the shot selector to Director. Split cues, adjust the starting percentage, heading and caption and save the timeline as JSON. Video cues use the model until a clip is attached. For recording, pause at the desired start and select **Record from playhead**. Stop and save before leaving, or wait for the loop boundary. The browser records the composed canvas locally at 1280 × 720, with a target of 30 frames per second. It needs WebGL, canvas capture and MediaRecorder. The available codec and file extension depend on the browser. Review source labels, filenames and video content before sharing.
+
+Click **Sound off** to enable short Web Audio effects for button presses, shot changes and impulse events. Sound starts disabled, uses no microphone and stays out of recorded video. Leaving Labs releases the audio context. The browser stores named protocols, workshop records, assembly review progress, calibration checks and camera cues under the current origin. Export data before changing device, origin or browser profile.
 
 ### Control and experiments
 
