@@ -1,3 +1,4 @@
+import {ResearchStudio} from './ResearchStudio'
 import {Showcase} from './Showcase'
 import {DigitalTwin} from './DigitalTwin'
 import {Engineering} from './Engineering'
@@ -22,5 +23,6 @@ export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:
     {tab==='Engineering Lab'&&<Engineering book={book}/>}
     {tab==='Digital Twin'&&<DigitalTwin/>}
     {tab==='Showcase'&&<Showcase runs={runs}/>}
+    {tab==='Research Studio'&&<ResearchStudio/>}
   </main>
 }

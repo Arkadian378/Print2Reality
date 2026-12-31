@@ -99,3 +99,15 @@ header nav{gap:clamp(6px,1.3vw,24px)}
   .labActions>label:has(input[type=number]){width:100%;padding-right:0}
   .labStats strong{font-size:18px}
 }
+.dataScroll{overflow:auto;max-height:460px;max-width:100%}
+.dataScroll table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55}
+.dataScroll td,.dataScroll th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);min-width:76px}
+.dataScroll th{position:sticky;top:0;background:#241e19;color:var(--gold);font:12px var(--mono);z-index:1}
+.dataScroll tr:hover{background:#ffffff05}
+.lab textarea{font:13px/1.5 var(--mono);resize:vertical;color:var(--cream);background:#100f0e;padding:12px;border:1px solid var(--line);border-radius:8px;width:100%}
+.lab .labTabs{border-bottom:1px solid var(--line);padding-bottom:14px;gap:4px}
+.lab .labTabs button{font-size:13px;min-height:32px;padding:0 10px}
+.lab .heat{width:100%;display:block;border-radius:6px;background:#100f0e}
+.lab .labActions a{color:var(--gold)}
+.lab .panel>h2{display:flex}
+.lab .labStack>div{min-width:0}
