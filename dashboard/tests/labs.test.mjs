@@ -42,3 +42,21 @@ test('Confidence intervals use distinct seeds at matching steps only',()=>{
   assert.throws(()=>training(text+'a,1,1,3,'))
   assert.throws(()=>training(text+'a,3,1,NaN,'))
 })
+
+const {detect,orange,project}=await load('tracker')
+test('HSV detector separates rows, rejects noise and supports wrapped hue',()=>{
+  const pixels=new Uint8ClampedArray(4*8)
+  for(const i of [2,3,4])pixels.set([255,120,0,255],i*4)
+  const hit=detect(pixels,4,{...orange,min:2})
+  assert.equal(hit.x,2.5)
+  assert.equal(hit.score,2/3)
+  assert.equal(pixels[8],255)
+  assert.equal(detect(pixels,4,orange),undefined)
+  assert.equal(detect(new Uint8ClampedArray([255,0,0,255]),1,{...orange,min:1,from:350,to:10}).area,1)
+})
+test('Two-point calibration is signed along the reference axis',()=>{
+  const a={x:0,y:0},b={x:3,y:4}
+  assert.equal(project(a,a,b,100),-50)
+  assert.equal(project(b,a,b,100),50)
+  assert.equal(project(a,b,b,100),undefined)
+})
