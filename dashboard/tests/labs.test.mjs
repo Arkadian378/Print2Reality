@@ -164,3 +164,17 @@ test('Seeds explore the drag interval and failure detection tolerates a single t
   assert.equal(episode(p,'PID',42).first,-1)
   assert.equal(episode({...p,threshold:1},'PID',42).first,14)
 })
+
+test('Nonuniform motion estimates preserve a quadratic at both edges and flag missing information',async()=>{
+  const {vectors}=await load('motion')
+  const rows=[0,.03,.19,.4,1].map(t=>({t,position:1+3*t-7*t*t,angle:0}))
+  for(const [i,{t}] of rows.entries()){
+    const v=vectors(rows,i,10)
+    assert.ok(Math.abs(v.velocity-(3-14*t))<1e-10)
+    assert.ok(Math.abs(v.acceleration+14)<1e-10)
+    assert.ok(Math.abs(v.force+.14)<1e-10)
+    const measured=rows.map(r=>({...r,velocity:5*r.t*r.t}))
+    assert.ok(Math.abs(vectors(measured,i,10).acceleration-10*t)<1e-10)
+  }
+  assert.equal(vectors(rows.slice(0,2),1,10).force,undefined)
+})
