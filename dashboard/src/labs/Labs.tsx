@@ -1,3 +1,4 @@
+import {Sound} from './Sound'
 import {Gallery} from './Gallery'
 import {MotionLab} from './MotionLab'
 import {Workshop} from './Workshop'
@@ -20,7 +21,7 @@ export function Labs({apply,route,runs,book,open}:{open:(id:string)=>void,runs:S
   const tab=(sections.find(([t])=>slug(t)===route)??sections[0])[0]
   return <main className="wrap lab">
     <div className="labTabs">{sections.map(([t])=><button key={t} aria-pressed={tab===t}
-      onClick={()=>{location.hash='labs/'+slug(t)}}>{t}</button>)}</div>
+      onClick={()=>{location.hash='labs/'+slug(t)}}>{t}</button>)}<Sound/></div>
     {tab==='Control Lab'&&<Control apply={apply}/>}
     {tab==='Experiments'&&<Experiments runs={runs} book={book}/>}
     {tab==='Training Center'&&<Training book={book}/>}

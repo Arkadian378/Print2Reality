@@ -4,8 +4,8 @@ import type {Sample} from '../model'
 import {Schematic} from '../views'
 
 type Analysis=ReturnType<ReturnType<typeof createScene>['analysis']>
-type Props={overlay?:Parameters<Analysis['update']>[0],sample:Pick<Sample,'position'|'angle'|'target'>,heading?:number,blueprint?:boolean,front?:boolean}
-export function Stage({sample,overlay,heading,blueprint,front}:Props){
+type Props={capture?:(canvas:HTMLCanvasElement)=>void,overlay?:Parameters<Analysis['update']>[0],sample:Pick<Sample,'position'|'angle'|'target'>,heading?:number,blueprint?:boolean,front?:boolean}
+export function Stage({sample,capture,overlay,heading,blueprint,front}:Props){
   const canvas=useRef<HTMLCanvasElement>(null)
   const analysis=useRef<Analysis|null>(null)
   const scene=useRef<ReturnType<typeof createScene>|null>(null)
@@ -26,6 +26,7 @@ export function Stage({sample,overlay,heading,blueprint,front}:Props){
       analysis.current.update(overlay)
     }
     if(blueprint)rig.plan()
-  },[sample,heading,blueprint,front,overlay])
+    if(canvas.current)capture?.(canvas.current)
+  },[sample,heading,blueprint,front,overlay,capture])
   return <div className="labStage">{flat?<><Schematic s={sample}/>{overlay?.ghost&&<div style={{opacity:.45,filter:'hue-rotate(160deg)'}}><Schematic s={{...overlay.ghost,target:0}}/></div>}</>:<canvas ref={canvas} aria-label="Illustrative RollLab replay"/>}</div>
 }

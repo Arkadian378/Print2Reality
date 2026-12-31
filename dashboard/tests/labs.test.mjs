@@ -147,3 +147,11 @@ test('Motion estimates convert to mN and include both end bins',async()=>{
   assert.equal(density(rows).at(-1),1)
   assert.equal(density(rows)[0],1)
 })
+
+test('Cinematic timeline respects cut boundaries and interpolates headings',async()=>{
+  const {sequence,validateCuts,shotAt}=await load('cuts')
+  assert.equal(shotAt(validateCuts(sequence),.38).shot,'Blueprint')
+  assert.equal(shotAt(sequence,.67).shot,'Video')
+  assert.ok(Math.abs(shotAt(sequence,.19).heading-47*Math.PI/180)<1e-8)
+  assert.throws(()=>validateCuts([sequence[0],sequence[0]]))
+})

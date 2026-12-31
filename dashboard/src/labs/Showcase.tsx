@@ -1,3 +1,6 @@
+import {Director,useCapture} from './Director'
+import {sequence,shotAt} from './cuts'
+import {useLocal} from './tools'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Maximize,Pause,Play} from 'lucide-react'
 import {readRun,type Summary} from '../archive'
@@ -23,9 +26,19 @@ export function Showcase({runs}:{runs:Summary[]}){
   const row=trial.data[index]
   const elapsed=row.t-times[0],length=times.at(-1)!-times[0]
   const chapter=elapsed/(length||1)
-  const camera=mode==='Director'?(chapter<.38?'Model':chapter<.67?'Blueprint':file?'Video':'Model'):mode
+  const [cuts,setCuts,issue]=useLocal('cuts.v1',sequence)
+  const cue=shotAt(cuts,chapter)
+  const camera=mode==='Director'?(cue.shot==='Video'&&!file?'Model':cue.shot):mode
   const shot=camera==='Video'&&!!file
-  const title=camera==='Blueprint'?'Beam geometry':shot?'Recorded view':chapter<.38?'Ball & beam':'Motion study'
+  const title=mode==='Director'?cue.title:camera==='Blueprint'?'Beam geometry':shot?'Recorded view':'Ball & beam'
+  const capture=useCapture()
+  const last=useRef(chapter)
+  useEffect(()=>{
+    if(playing&&capture.active&&last.current>chapter)capture.stop()
+    last.current=chapter
+  },[chapter,playing,capture.active])
+  useEffect(()=>{if(playing)window.dispatchEvent(new Event('rolllab-cut'))},[camera])
+  useEffect(()=>{if(playing&&row.impulse)window.dispatchEvent(new Event('rolllab-impulse'))},[index])
   useEffect(()=>{if(!reduced)play(true)},[reduced])
   async function change(get:()=>Promise<Trial>){
     busy(true);warn('');play(false)
@@ -46,7 +59,12 @@ export function Showcase({runs}:{runs:Summary[]}){
     <div className="labRow"><h1>Showcase</h1><span className="jCode">Presentation / Loop playback</span></div>
     <div className="cinema" ref={screen}>
       <div className="cinemaScene">
-        <Stage sample={{position:row.position,angle:row.angle!,target:row.target}} heading={reduced?.38:.38+elapsed*.18} blueprint={camera==='Blueprint'}/>
+        <Stage sample={{position:row.position,angle:row.angle!,target:row.target}} heading={reduced?.38:mode==='Director'?cue.heading:.38+elapsed*.18}
+          capture={capture.active?canvas=>{
+            const video=screen.current?.querySelector('video')
+            capture.frame(shot?video?.style.visibility==='visible'?video:undefined:canvas,
+              'RollLab   /   '+title,trial.label+'   ·   '+display(row.t,' s')+'   ·   '+display(row.position,' mm')+'   ·   '+display(row.angle,'°'))
+          }:undefined} blueprint={camera==='Blueprint'}/>
         {file&&<div className="cinemaFilm" style={{opacity:shot?1:0}}><Recording key={file.name+file.lastModified} file={file} t={row.t-offset} playing={playing&&shot} speed={speed}/></div>}
       </div>
       <div className="cinemaCaption" key={title}><span className="jCode">P2R–01　/　RollLab　·　{camera}</span>
@@ -65,7 +83,16 @@ export function Showcase({runs}:{runs:Summary[]}){
         <button aria-label="Toggle fullscreen" onClick={fullscreen}><Maximize/></button>
       </div>
     </div>
-    {error&&<p role="alert">{error}</p>}
+    <div className="labActions">
+      <button disabled={loading} onClick={()=>{
+        if(capture.active)capture.stop()
+        else if(screen.current?.querySelector('canvas')){capture.start();play(true)}
+        else warn('Recording requires WebGL.')
+      }}>{capture.active?'Stop & save video':'Record from playhead'}</button>
+      <small>Silent 720p canvas export. Stops on loop. Includes the source label and visible video shots. Save before leaving.</small>
+    </div>
+    {(error||capture.error||issue)&&<p role="alert">{error||capture.error||issue}</p>}
+    <Director cuts={cuts} set={setCuts}/>
     <section className="panel labStack">
       <div className="labActions">
         <button disabled={loading} onClick={()=>change(async()=>demo())}>Load demo</button>
@@ -90,7 +117,7 @@ export function Showcase({runs}:{runs:Summary[]}){
       }}/></label>
       {file&&<div className="labActions"><label>Telemetry time at video start (s)<input type="number" step=".01" value={offset} onChange={e=>setOffset(+e.target.value)}/></label>
         <button onClick={()=>{attach(undefined);select('Director')}}>Remove video</button></div>}
-      <small>Director moves from the illustrative model to blueprint and back, or ends with your video. Set its measured offset before presenting. Verify clips and filenames before entering fullscreen.</small>
+      <small>Use Director to follow the saved camera timeline. Set its measured offset before presenting. Verify clips and filenames before entering fullscreen.</small>
     </section>
   </>
 }
