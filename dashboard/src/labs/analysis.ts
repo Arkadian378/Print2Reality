@@ -23,3 +23,21 @@ export function response(data:Point[]){
   return {rms,overshoot:Math.abs(jump)>2?peak:undefined,
     settling:inside&&last.t-inside.t>=.5?inside.t-first.t:undefined}
 }
+
+// Preserve extrema in acquisition order, including spikes between display pixels.
+export function envelope(points:[number,number][],buckets=800){
+  if(points.length<=2*buckets+2)return points
+  const result=[points[0]]
+  const stride=Math.ceil((points.length-2)/buckets)
+  for(let i=1;i<points.length-1;i+=stride){
+    let lo=i,hi=i
+    for(let j=i+1;j<Math.min(points.length-1,i+stride);j++){
+      if(points[j][1]<points[lo][1])lo=j
+      if(points[j][1]>points[hi][1])hi=j
+    }
+    result.push(points[Math.min(lo,hi)])
+    if(lo!==hi)result.push(points[Math.max(lo,hi)])
+  }
+  result.push(points.at(-1)!)
+  return result
+}

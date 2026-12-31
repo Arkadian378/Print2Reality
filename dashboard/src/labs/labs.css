@@ -85,8 +85,6 @@ header nav{gap:clamp(6px,1.3vw,24px)}
 .lab .labActions input[type=file]{width:min(100%,260px)}
 .lab .labPlot svg[role=img]{min-height:160px}
 @media(max-width:600px){
-  .labPlot{overflow-x:auto}
-  .lab .labPlot svg[role=img]{min-width:500px}
   .labActions>label:has(input[type=number]){width:100%;padding-right:0}
   .labStats strong{font-size:18px}
 }

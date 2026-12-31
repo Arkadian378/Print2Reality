@@ -178,3 +178,14 @@ test('Nonuniform motion estimates preserve a quadratic at both edges and flag mi
   }
   assert.equal(vectors(rows.slice(0,2),1,10).force,undefined)
 })
+
+test('Plot reduction preserves narrow spikes, time order and endpoints',async()=>{
+  const {envelope}=await load('analysis')
+  const points=Array.from({length:150000},(_,i)=>[i,i===703?99:i===704?-17:0])
+  const reduced=envelope(points)
+  assert.ok(reduced.length<=1602)
+  assert.deepEqual(reduced.filter(([,v])=>v),[[703,99],[704,-17]])
+  assert.equal(reduced[0],points[0])
+  assert.equal(reduced.at(-1),points.at(-1))
+  assert.ok(reduced.every(([x],i)=>!i||x>reduced[i-1][0]))
+})

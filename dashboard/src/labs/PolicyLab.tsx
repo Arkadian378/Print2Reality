@@ -6,11 +6,20 @@ import {usePlayback} from './playback'
 const fixture='time_s,agent,observation,action,reward,to,message\n0,A,left,right,0,B,ready\n0,B,centre,hold,1,A,wait\n1,A,centre,hold,1,B,arrived\n1,B,right,left,0,A,ready\n2,A,centre,hold,1,,\n2,B,centre,hold,1,A,done'
 function MultiAgent(){
   const [input,set]=useState({name:'Synthetic example',data:agents(fixture)})
-  const times=useMemo(()=>[...new Set(input.data.map(r=>r.t))],[input])
-  const {index,playing,play,seek}=usePlayback(times)
-  const rows=input.data.filter(r=>r.t===times[index])
-  const names=[...new Set(input.data.map(r=>r.agent))]
   const [start,page]=useState(0)
+  const {times,frames,names}=useMemo(()=>{
+    const frames=new Map<number,typeof input.data>()
+    for(const row of input.data){
+      if(!frames.has(row.t))frames.set(row.t,[])
+      frames.get(row.t)!.push(row)
+    }
+    return {times:[...frames.keys()],frames,names:[...new Set(input.data.map(r=>r.agent))]}
+  },[input])
+  const {index,playing,play,seek}=usePlayback(times)
+  const rows=frames.get(times[index])!
+  const lines=useMemo(()=>names.slice(start,start+6).map(name=>({
+    name,points:input.data.filter(r=>r.agent===name).map(r=>[r.t,r.reward] as [number,number])
+  })),[names,start,input])
   return <>
     <div className="labActions">
       <Import label="Agent CSV" parse={(text,name)=>{set({name,data:agents(text)});page(0)}}/>
@@ -23,7 +32,7 @@ function MultiAgent(){
       <DataTable columns={['Agent','Observation','Action','Reward','Communication']} rows={rows.map(r=>[r.agent,r.observation,r.action,r.reward,r.message?(r.to||'Broadcast')+' ← '+r.message:'—'])}/>
       {names.length>6&&<label>Chart group<select value={start} onChange={e=>page(+e.target.value)}>{Array.from({length:Math.ceil(names.length/6)},(_,i)=><option value={i*6} key={i}>{i+1}</option>)}</select></label>}
     </section>
-    <Plot title="Agent reward" cursor={times[index]} lines={names.slice(start,start+6).map(name=>({name,points:input.data.filter(r=>r.agent===name).map(r=>[r.t,r.reward])}))}/>
+    <Plot title="Agent reward" cursor={times[index]} lines={lines}/>
   </>
 }
 const views=['Policy Inspector','Neural Network Viewer','MARL Inspector'] as const
