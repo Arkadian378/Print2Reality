@@ -168,6 +168,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     }
   }
   scene.fog=new T.FogExp2(0x15120e,.014)
+  const boundaries=[scene.children.length]
   // Layered base with vibration isolators and inlaid face plate.
   for(const x of [-3.92,3.92]) for(const z of [-.79,.79]){
     pin(scene,rubber,.265,.17,x,.09,z)
@@ -217,6 +218,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     box(scene,lamp,.62,.025,.02,x,.286,1.135,.007)
     bloom(scene,x,.286,1.156,.54,0xff8a0c)
   }
+  boundaries.push(scene.children.length)
   // Main bearing and pivot yoke.
   box(scene,black,1.46,.125,1.68,0,.78,0,.04)
   for(const z of [-.53,.53]){
@@ -239,6 +241,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
       pin(scene,bronze,.019,.012,.265*Math.cos(a),2+.265*Math.sin(a),z*.95,true)
     }
   }
+  boundaries.push(scene.children.length)
   // Servo, output shaft and connecting rod.
   box(scene,bronze,1.45,.09,1.22,2.72,.761,0)
   box(scene,black,1.23,.81,1.08,2.72,1.2,0,.06)
@@ -256,6 +259,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
   for(const [i,c] of [0xe29d26,0xb93815,0x262526].entries()){
     cable([[3.28,1.1+i*.086,.1],[3.77,.93,.12+i*.091],[3.55,.779,.72+i*.075],[1.28,.78,.7+i*.07],[.74,.77,.27]],c)
   }
+  boundaries.push(scene.children.length)
   // Instrument housing and status LEDs.
   box(scene,black,1.65,.48,1.18,-2.83,.97,-.04,.075)
   box(scene,bronze,1.67,.045,1.2,-2.83,1.153,-.04)
@@ -267,6 +271,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
   pin(scene,nickel,.094,.05,-2.34,.976,.617,true)
   cable([[-2.13,1.03,.12],[-1.85,.85,.6],[-1,.77,.77],[-.65,.76,.35]],0xba6928)
 
+  boundaries.push(scene.children.length)
   const beam=new T.Group()
   beam.position.y=2
   scene.add(beam)
@@ -341,7 +346,58 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     blueprint.render(renderer,camera,from,progress)
     return canvas
   }
-  return {show,home,fit,draw,plan,pose:()=>camera.clone(),dispose(){
+  // Presentation controls are opt-in. Component offsets start from the assembled pose.
+  function orbit(azimuth:number){
+    const offset=new T.Vector3(Math.sin(azimuth),.36,Math.cos(azimuth)).setLength(distance)
+    camera.position.copy(controls.target).add(offset)
+    controls.update()
+  }
+  function front(){
+    camera.position.set(0,controls.target.y,distance)
+    camera.lookAt(controls.target)
+    controls.enabled=false
+    grid.visible=false
+    shadow.visible=false
+    target.visible=false
+    draw()
+  }
+  function assembly(){
+    target.visible=false
+    const parts=boundaries.map((start,i)=>scene.children.slice(start,boundaries[i+1]))
+    parts.push([sphere])
+    const offsets=[[0,-.8,0],[0,0,0],[1,.3,1],[-1,.3,1],[0,1.2,0],[0,1,0]]
+    const origins=parts.map(group=>group.map(o=>o.position.clone()))
+    const outline=new T.Box3Helper(new T.Box3(),0x75edcf)
+    scene.add(outline)
+    const meshes:T.Mesh[]=[]
+    const ids=new Map<T.Object3D,number>()
+    parts.forEach((group,i)=>group.forEach(root=>root.traverse(o=>{
+      if(o instanceof T.Mesh&&o.parent!==target){
+        if(!ids.has(o))meshes.push(o)
+        ids.set(o,i)
+      }
+    })))
+    function explode(amount:number,id:number){
+      parts.forEach((group,i)=>group.forEach((o,j)=>{
+        o.position.copy(origins[i][j]).addScaledVector(new T.Vector3(...offsets[i]),amount)
+      }))
+      scene.updateMatrixWorld()
+      outline.box.makeEmpty()
+      for(const o of meshes)if(ids.get(o)===id){
+        o.geometry.computeBoundingBox()
+        outline.box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld))
+      }
+      outline.box.expandByScalar(.07)
+      draw()
+    }
+    function pick(x:number,y:number){
+      const ray=new T.Raycaster()
+      ray.setFromCamera(new T.Vector2(x,y),camera)
+      return ids.get(ray.intersectObjects(meshes,false)[0]?.object)
+    }
+    return {explode,pick,dispose(){scene.remove(outline);outline.dispose()}}
+  }
+  return {show,home,fit,draw,plan,orbit,front,assembly,pose:()=>camera.clone(),dispose(){
     observer.disconnect()
     blueprint?.dispose()
     controls.dispose()
