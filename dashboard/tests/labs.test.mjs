@@ -71,3 +71,8 @@ test('Replay aligns irregular observations without extrapolation',async()=>{
   assert.equal(rows[0].tilt,1.5)
   assert.equal(align(reference,observed,5,1,0).length,0)
 })
+
+test('Ambiguous column names cannot silently shadow measurements',()=>{
+  assert.throws(()=>telemetry('time_s,position_mm,angle_deg,angle_deg\n0,0,1,2\n1,0,1,2','test','twin'),/Repeated/)
+  assert.throws(()=>training('run,seed,step,reward,reward\na,1,0,1,2'),/Repeated/)
+})

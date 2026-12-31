@@ -10,6 +10,7 @@ export async function readText(file:File){
 export function telemetry(text:string,filename:string,mode:'experiment'|'twin'='experiment'):Trial{
   const [header,...rows]=csvRows(text)
   if(rows.length<2||rows.length>150000)throw Error('Expected 2–150,000 samples.')
+  if(new Set(header).size!==header.length)throw Error('Repeated CSV column.')
   const required=mode==='experiment'?['time_s','position_mm','target_mm','action_raw_deg']:['time_s','position_mm','angle_deg']
   for(const key of required)if(!header.includes(key))throw Error('Missing '+key)
   const tag=(key:string)=>{

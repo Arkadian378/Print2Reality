@@ -13,7 +13,7 @@ export function usePlayback(times:number[],loop=false){
     let frame=0
     const start=performance.now()
     const first=times[0],last=times.at(-1)!
-    const initial=cursor.current>=times.length-1?first:times[cursor.current]
+    const initial=cursor.current<0||cursor.current>=times.length-1?first:times[cursor.current]
     function advance(now:number){
       let t=initial+speed*(now-start)/1000
       if(loop)t=first+(t-first)%(last-first)

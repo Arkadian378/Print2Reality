@@ -12,6 +12,7 @@ export type LogRow={
 export function training(text:string){
   const [header,...rows]=csvRows(text)
   if(!rows.length||rows.length>100000)throw Error('Expected 1–100,000 rows.')
+  if(new Set(header).size!==header.length)throw Error('Repeated CSV column.')
   const seen=new Set<string>()
   return rows.map((row,i):LogRow=>{
     const field=(k:string)=>row[header.indexOf(k)]?.trim()??''

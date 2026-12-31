@@ -86,3 +86,16 @@ header nav{gap:clamp(6px,1.3vw,24px)}
   header .brand{font-size:19px}
   header .source{font-size:10px;padding:0 4px}
 }
+.lab button.gold{width:auto;height:auto;min-height:40px;padding:8px 14px}
+.lab label{margin:0}
+.labActions>label{width:auto;align-items:center}
+.labActions>label:has(input[type=number]){padding-right:8px}
+.lab .labActions select{max-width:100%}
+.lab .labActions input[type=file]{width:min(100%,260px)}
+.lab .labPlot svg[role=img]{min-height:160px}
+@media(max-width:600px){
+  .labPlot{overflow-x:auto}
+  .lab .labPlot svg[role=img]{min-width:500px}
+  .labActions>label:has(input[type=number]){width:100%;padding-right:0}
+  .labStats strong{font-size:18px}
+}
