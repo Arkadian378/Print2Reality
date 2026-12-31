@@ -1,0 +1,12 @@
+import {Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+
+export const sections=[
+  ['Control Lab',Activity,'Tune PID gains and test recovery.'],
+  ['Experiments',ChartSpline,'Compare tracking and commands.'],
+  ['Training Center',GraduationCap,'Inspect seeds and checkpoints.'],
+  ['Vision Lab',ScanEye,'Track a target in a camera frame.'],
+  ['Engineering Lab',Boxes,'Explore the assembly and STL revisions.'],
+  ['Digital Twin',Layers,'Align traces and recorded video.'],
+  ['Showcase',Clapperboard,'Present a run in fullscreen.']
+] as const
+export const slug=(title:string)=>title.toLowerCase().replaceAll(' ','-')

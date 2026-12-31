@@ -22,6 +22,7 @@ function Assembly({part,pick,amount}:{part:number,pick:(id:number)=>void,amount:
     let rig:Scene
     try{rig=createScene(canvas.current!)}
     catch{fallback(true);return}
+    rig.show({angle:0,position:0,target:0})
     model.current=rig.assembly()
     return ()=>{model.current?.dispose();model.current=null;rig.dispose()}
   },[])

@@ -9,12 +9,12 @@ import {Experiments} from './Experiments'
 import type {Settings} from '../model'
 import {Control} from './Control'
 
-const sections=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin','Showcase'] as const
+import {sections,slug} from './sections'
 export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:(s:Settings,at:number,kick:number)=>void,route:string}){
-  const tab=sections.find(t=>t.toLowerCase().replaceAll(' ','-')===route)??sections[0]
+  const tab=(sections.find(([t])=>slug(t)===route)??sections[0])[0]
   return <main className="wrap lab">
-    <div className="labTabs">{sections.map(t=><button key={t} aria-pressed={tab===t}
-      onClick={()=>{location.hash='labs/'+t.toLowerCase().replaceAll(' ','-')}}>{t}</button>)}</div>
+    <div className="labTabs">{sections.map(([t])=><button key={t} aria-pressed={tab===t}
+      onClick={()=>{location.hash='labs/'+slug(t)}}>{t}</button>)}</div>
     {tab==='Control Lab'&&<Control apply={apply}/>}
     {tab==='Experiments'&&<Experiments runs={runs} book={book}/>}
     {tab==='Training Center'&&<Training book={book}/>}

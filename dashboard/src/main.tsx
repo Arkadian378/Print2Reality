@@ -81,7 +81,11 @@ function App(){
     window.scrollTo(0,0)
   }
   useEffect(()=>{
-    const sync=()=>{setPage(route());setLab(location.hash.split('/')[1]??'')}
+    const sync=()=>{
+      setPage(route())
+      setLab(location.hash.split('/')[1]??'')
+      window.scrollTo(0,0)
+    }
     window.addEventListener('hashchange',sync)
     return ()=>window.removeEventListener('hashchange',sync)
   },[])
@@ -185,12 +189,9 @@ function App(){
       </div>}
     </div></header>
     {page==='Labs'?<Labs runs={runs} book={notebook.book} route={lab} apply={(s,at,kick)=>{
-      setSettings(s);setReplay(null);setPaused(false);impulse.current=0
-      Object.assign(engine,preview(s,0))
-      if(at===0&&kick){
-        const fresh=new Demo()
-        Object.assign(engine,{source:fresh,samples:[fresh.step(s,kick)]})
-      }
+      setSpeed(1);setSettings(s);setReplay(null);setPaused(false);impulse.current=0
+      const source=new Demo()
+      Object.assign(engine,{source,samples:[source.step(s,at===0?kick:0)]})
       scheduled.current=at&&kick?{at:Math.round(at*hz),kick}:null
       setSample(engine.samples[0]);navigate('Workbench')
     }}/>:page==='Home'?<Hub notebook={notebook} work={()=>navigate('Workbench')} open={id=>{selectProject(id);navigate('Journal')}}/>:

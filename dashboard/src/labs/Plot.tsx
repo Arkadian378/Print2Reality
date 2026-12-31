@@ -22,6 +22,8 @@ export function Plot({title,axis='Time (s)',lines,cursor}:{title:string,axis?:st
     left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y)
   }
   if(!Number.isFinite(left+right+top+bottom))return <section className="panel"><h2>{title}</h2><p>No samples for this metric.</p></section>
+  if(left===right){left-=.5;right+=.5}
+  if(top===bottom){top+=.5;bottom-=.5}
   const X=(x:number)=>88+620*(x-left)/(right-left||1)
   const Y=(y:number)=>237-208*(y-bottom)/(top-bottom||1)
   function path(points:[number,number][]){
