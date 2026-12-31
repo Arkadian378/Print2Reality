@@ -119,3 +119,5 @@ header nav{gap:clamp(6px,1.3vw,24px)}
 .lab :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 @media(max-width:1060px){.labShortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.labShortcuts{grid-template-columns:minmax(0,1fr)}.labMenu{min-width:min(100%,190px)}}
+.pairedStage{height:clamp(260px,36vh,460px);overflow:hidden;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at center,#352719,#100e0c 78%)}
+@media(prefers-reduced-motion:reduce){.lab *{scroll-behavior:auto;transition:none;animation:none}}

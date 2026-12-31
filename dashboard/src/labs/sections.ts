@@ -1,8 +1,9 @@
-import {Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+import {History,Warehouse,Orbit,Wrench,Gauge,Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
 
 export const categories=[
   {title:'Control & motion',labs:[
     ['Control Lab',Activity,'Tune PID gains and test recovery.'],
+    ['Experiment Time Machine',History,'Freeze a sample and compare alternative futures.'],
     ['Motion Lab',Orbit,'Overlay replays, forces and position density.'],
     ['Digital Twin',Layers,'Align traces and recorded video.'],
   ]},
