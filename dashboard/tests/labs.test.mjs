@@ -29,3 +29,16 @@ test('CSV rejects missing, duplicate and malformed measurements',()=>{
   assert.deepEqual(interpolate(data,1),{position:3,angle:3})
   assert.equal(interpolate(data,3),undefined)
 })
+
+const {training,curve}=await load('training')
+test('Confidence intervals use distinct seeds at matching steps only',()=>{
+  const text='run,step,seed,reward,params\na,1,1,1,"lr=1,b=2"\na,1,2,3,\n'
+  const rows=training(text)
+  assert.equal(rows[0].params,'lr=1,b=2')
+  const result=curve(rows,'reward','a')
+  assert.deepEqual(result.points,[[1,2]])
+  assert.equal(result.band[1][1],14.706)
+  assert.equal(curve(training(text+'a,2,2,4,'),'reward','a').band,undefined)
+  assert.throws(()=>training(text+'a,1,1,3,'))
+  assert.throws(()=>training(text+'a,3,1,NaN,'))
+})
