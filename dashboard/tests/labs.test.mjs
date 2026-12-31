@@ -106,3 +106,13 @@ test('PDF offsets and LaTeX table capture the same reproducible board',async()=>
   assert.ok(latex(protocol,board).includes(board[0].rms.toFixed(3)))
   assert.ok(pdf.includes(board[0].rms.toFixed(3)))
 })
+
+test('Dense inference and multi-agent replay reject inconsistent dimensions and duplicate agents',async()=>{
+  const {network,infer,example,agents}=await load('policies')
+  assert.equal(infer(network(example),0,0).degrees,0)
+  assert.ok(infer(example,-100,0).degrees>0)
+  assert.throws(()=>network([{weights:[[1]],bias:[1]}]))
+  const csv='time_s,agent,observation,action,reward,to,message\n0,A,left,right,1,B,ready'
+  assert.equal(agents(csv)[0].to,'B')
+  assert.throws(()=>agents(csv+'\n0,A,right,left,0,,'))
+})

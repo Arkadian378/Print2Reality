@@ -1,4 +1,4 @@
-import {FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
+import {Network,FlaskConical,Activity,ChartSpline,GraduationCap,ScanEye,Boxes,Layers,Clapperboard} from 'lucide-react'
 
 export const sections=[
   ['Control Lab',Activity,'Tune PID gains and test recovery.'],
@@ -8,6 +8,7 @@ export const sections=[
   ['Engineering Lab',Boxes,'Explore the assembly and STL revisions.'],
   ['Digital Twin',Layers,'Align traces and recorded video.'],
   ['Showcase',Clapperboard,'Present a run in fullscreen.'],
-  ['Research Studio',FlaskConical,'Build scenarios, tune rewards and rank profiles.']
+  ['Research Studio',FlaskConical,'Build scenarios, tune rewards and rank profiles.'],
+  ['Policy Lab',Network,'Inspect neural policies and agent messages.']
 ] as const
 export const slug=(title:string)=>title.toLowerCase().replaceAll(' ','-')
