@@ -14,7 +14,8 @@ try{
   const file=(name,text)=>({name,mimeType:'text/csv',buffer:Buffer.from(text)})
   const sample=file('trace.csv','time_s,position_mm,target_mm,action_raw_deg,source,controller,angle_deg,latency_ms\n0,2,0,1,test,probe,0,10\n1,0,0,0,test,probe,0,7')
   await page.goto(new URL('../dist/index.html',import.meta.url).href)
-  const pages=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin','Showcase']
+  const pages=['Control Lab','Experiments','Training Center','Vision Lab','Engineering Lab','Digital Twin','Showcase',
+    'Research Studio','Policy Lab','Instruments','Workshop','Motion Lab','Virtual Laboratory']
   async function check(width,name){
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
     assert.ok(overflow<=1,name+' overflows at '+width+'px by '+overflow+'px')
@@ -49,7 +50,49 @@ try{
       }
       if(name==='Showcase'){
         await page.getByLabel('Shot',{exact:true}).selectOption('Blueprint')
-        await page.getByText('Beam geometry').waitFor()
+        await page.getByRole('heading',{name:'Beam geometry'}).waitFor()
+        await button('Split shot').click()
+        await button('Reset timeline').click()
+      }
+      if(name==='Research Studio'){
+        await button('Reproducibility').click()
+        await button('Save snapshot').click()
+        await button('Scenario Editor').click()
+        await button('Insert event').click()
+        await button('Reward Designer').click()
+        await button('Domain Randomization').click()
+        await button('Failure Analysis').click()
+        await button('Benchmark Arena').click()
+        await button('Reset protocol').click()
+      }
+      if(name==='Policy Lab'){
+        await button('Neural Network Viewer').click()
+        await button('MARL Inspector').click()
+        await page.getByText('ready',{exact:false}).first().waitFor()
+      }
+      if(name==='Instruments'){
+        await button('Hardware Health').click()
+        await page.getByLabel('Health CSV').setInputFiles(file('probe.csv','time_s,current_a\n0,0\n1,0.3'))
+        await page.getByRole('heading',{name:'Current (A)'}).waitFor()
+        await button('Calibration Wizard').click()
+      }
+      if(name==='Workshop'){
+        await button('Component Library').click()
+        await button('Maintenance Log').click()
+        await button('Budget Planner').click()
+        await button('Knowledge Graph').click()
+        await page.getByLabel('subject',{exact:true}).fill('Arm')
+        await page.getByLabel('relation',{exact:true}).fill('requires')
+        await page.getByLabel('object',{exact:true}).fill('Pivot')
+        await button('Add record').click()
+      }
+      if(name==='Motion Lab'){
+        await button('X-Ray Mode').click()
+        await page.getByLabel('Sample',{exact:true}).fill('30')
+      }
+      if(name==='Virtual Laboratory'){
+        await button('RollLab').click()
+        await button('Open project journal').waitFor()
       }
       await check(width,name)
     }
