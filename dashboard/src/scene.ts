@@ -69,10 +69,13 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
     distance=bench?Math.max(14.8,27/camera.aspect):Math.max(12.5,26.8/camera.aspect)
     controls.minDistance=distance*.47
     controls.maxDistance=distance*2
+    batching=true
     if(!previous) home()
     else camera.position.sub(controls.target).multiplyScalar(distance/previous).add(controls.target)
     controls.update()
-    draw()
+    batching=false
+    if(shot)present(shot,technical)
+    else draw()
   }
   const key=new T.DirectionalLight(bench?0xe9f3ff:0xffe6c1,bench?2.8:2.1)
   key.position.set(-4,8,4)
@@ -309,7 +312,19 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
   target.add(light)
   const tip=new T.Vector3(),end=new T.Vector3(),direction=new T.Vector3(),up=new T.Vector3(0,1,0)
   const projected=new T.Vector3()
+  // Camera changes, overlays and sample updates belong to a single frame.
+  let batching=false,technical=false
+  let shot:(()=>void)|undefined
+  function present(update:()=>void,blueprint=false){
+    shot=update
+    technical=blueprint
+    batching=true
+    try{update()}finally{batching=false}
+    draw()
+  }
   function draw(){
+    if(batching)return
+    if(technical){plan();return}
     renderer.render(scene,camera)
     if(readout && !readout.hidden){
       sphere.getWorldPosition(projected).project(camera)
@@ -426,7 +441,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
         ghost.rotation.z=-input.ghost.angle*Math.PI/180
         ghost.children[0].position.x=input.ghost.position*.03
       }
-      sphere.getWorldPosition(projected)
+      if(input.values.length)sphere.getWorldPosition(projected)
       arrows.forEach((a,i)=>{
         const value=input.values[i]
         a.visible=!!value
@@ -446,7 +461,7 @@ export function createScene(canvas:HTMLCanvasElement, readout?:HTMLDivElement | 
       ;(ghost.children[1] as T.Mesh).geometry.dispose()
     }}
   }
-  return {show,home,fit,draw,plan,orbit,front,assembly,analysis,pose:()=>camera.clone(),dispose(){
+  return {present,show,home,fit,draw,plan,orbit,front,assembly,analysis,pose:()=>camera.clone(),dispose(){
     observer.disconnect()
     blueprint?.dispose()
     controls.dispose()

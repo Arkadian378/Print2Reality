@@ -17,7 +17,7 @@ test('Exploded assembly keeps six selectable groups and returns to its assembled
   const canvas={style:{},clientWidth:960,clientHeight:480,addEventListener(){},removeEventListener(){},
     getRootNode:()=>canvas,getContext:()=>drawing}
   canvas.ownerDocument=canvas
-  let scene,camera
+  let scene,camera,frames=0
   globalThis.window={devicePixelRatio:1}
   globalThis.document={createElement:()=>canvas}
   globalThis.ResizeObserver=class{observe(){} disconnect(){}}
@@ -25,7 +25,7 @@ test('Exploded assembly keeps six selectable groups and returns to its assembled
     shadowMap={}
     setPixelRatio(){}
     setSize(){}
-    render(s,c){scene=s;camera=c;s.updateMatrixWorld();c.updateMatrixWorld()}
+    render(s,c){frames++;scene=s;camera=c;s.updateMatrixWorld();c.updateMatrixWorld()}
     dispose(){}
   }
   globalThis.Environment=class{fromScene(){return {dispose(){}}} dispose(){}}
@@ -47,6 +47,17 @@ test('Exploded assembly keeps six selectable groups and returns to its assembled
   assembly.dispose()
   const overlays=rig.analysis()
   overlays.update({xray:true,ghost:{position:-10,angle:3},values:[0,.8,-1,1]})
+  for(const plan of [true,false]){
+    frames=0
+    rig.present(()=>{
+      rig.orbit(plan?.5:1.5)
+      rig.show({angle:2,position:72,target:30})
+      overlays.update({xray:false,ghost:{position:10,angle:2},values:[]})
+    },plan)
+    assert.equal(frames,1)
+    rig.fit()
+    assert.equal(frames,2)
+  }
   overlays.dispose()
   rig.orbit(1)
   rig.front()

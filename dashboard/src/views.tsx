@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useId, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useWebcam} from './webcam'
 import {capture,scan} from './scan'
 import {Box, Maximize, Minimize, Scan, Orbit, ScanLine, Video, VideoOff, Columns2, X} from 'lucide-react'
@@ -6,14 +6,15 @@ import {createScene} from './scene'
 import {hz, type Sample} from './model'
 
 export function Schematic({s}:{s:Pick<Sample,'position'|'angle'|'target'>}) {
+  const grid=useId(),oak=useId()
   const rad=-s.angle*Math.PI/180
   return <svg className="schematic" viewBox="0 0 760 300" role="img" aria-label="Front elevation of the beam">
     <defs>
-      <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#5d4834" strokeWidth=".7"/></pattern>
-      <linearGradient id="oak" x2="0" y2="1"><stop stopColor="#956037"/><stop offset="1" stopColor="#422517"/></linearGradient>
+      <pattern id={grid} width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#5d4834" strokeWidth=".7"/></pattern>
+      <linearGradient id={oak} x2="0" y2="1"><stop stopColor="#956037"/><stop offset="1" stopColor="#422517"/></linearGradient>
     </defs>
-    <rect width="760" height="300" fill="url(#grid)"/>
-    <g stroke="#c49654" fill="url(#oak)" strokeWidth="1.5">
+    <rect width="760" height="300" fill={'url(#'+grid+')'}/>
+    <g stroke="#c49654" fill={'url(#'+oak+')'} strokeWidth="1.5">
       <rect x="88" y="234" width="584" height="19" rx="4"/>
       <path d="M332 234L380 142L428 234H406L380 183L354 234Z"/>
       <rect x="537" y="193" width="85" height="41" rx="4"/>
