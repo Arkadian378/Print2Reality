@@ -54,3 +54,26 @@ test('Exploded assembly keeps six selectable groups and returns to its assembled
   rig.plan()
   rig.dispose()
 })
+
+test('Gallery can focus a project, return to overview and release its scene',async()=>{
+  const text=readFileSync('src/labs/galleryScene.ts','utf8').replace('new T.WebGLRenderer','new Renderer')
+  const bundle=buildSync({stdin:{contents:text,loader:'ts',resolveDir:'src/labs'},bundle:true,format:'esm',write:false})
+  const canvas={style:{},clientWidth:960,clientHeight:480,addEventListener(){},removeEventListener(){},
+    getRootNode:()=>canvas,getContext:()=>({fillRect(){},fillText(){}})}
+  canvas.ownerDocument=canvas
+  globalThis.window={devicePixelRatio:1,matchMedia:()=>({matches:true})}
+  globalThis.document={createElement:()=>canvas}
+  globalThis.ResizeObserver=class{observe(){} disconnect(){}}
+  globalThis.cancelAnimationFrame=()=>{}
+  let frames=0
+  globalThis.Renderer=class{
+    setPixelRatio(){}
+    setSize(){}
+    render(s,c){frames++;s.updateMatrixWorld();c.updateMatrixWorld()}
+    dispose(){}
+  }
+  const {gallery}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+  const view=gallery(canvas,{projects:[{id:'rolllab'},{id:'other'}],notes:[]},()=>{})
+  view.focus(0);view.focus(1);view.focus(-1);view.dispose()
+  assert.ok(frames>=4)
+})

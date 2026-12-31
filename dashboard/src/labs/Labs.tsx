@@ -1,3 +1,4 @@
+import {Gallery} from './Gallery'
 import {MotionLab} from './MotionLab'
 import {Workshop} from './Workshop'
 import {Instruments} from './Instruments'
@@ -15,7 +16,7 @@ import type {Settings} from '../model'
 import {Control} from './Control'
 
 import {sections,slug} from './sections'
-export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:(s:Settings,at:number,kick:number)=>void,route:string}){
+export function Labs({apply,route,runs,book,open}:{open:(id:string)=>void,runs:Summary[],book:Library,apply:(s:Settings,at:number,kick:number)=>void,route:string}){
   const tab=(sections.find(([t])=>slug(t)===route)??sections[0])[0]
   return <main className="wrap lab">
     <div className="labTabs">{sections.map(([t])=><button key={t} aria-pressed={tab===t}
@@ -32,5 +33,6 @@ export function Labs({apply,route,runs,book}:{runs:Summary[],book:Library,apply:
     {tab==='Instruments'&&<Instruments book={book}/>}
     {tab==='Workshop'&&<Workshop book={book}/>}
     {tab==='Motion Lab'&&<MotionLab/>}
+    {tab==='Virtual Laboratory'&&<Gallery book={book} open={open}/>}
   </main>
 }

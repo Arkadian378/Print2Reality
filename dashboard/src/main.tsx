@@ -188,7 +188,7 @@ function App(){
         <button className="help" aria-label="About this simulation" onClick={()=>setHelp(true)}><CircleHelp/></button>
       </div>}
     </div></header>
-    {page==='Labs'?<Labs runs={runs} book={notebook.book} route={lab} apply={(s,at,kick)=>{
+    {page==='Labs'?<Labs open={id=>{selectProject(id);navigate('Journal')}} runs={runs} book={notebook.book} route={lab} apply={(s,at,kick)=>{
       setSpeed(1);setSettings(s);setReplay(null);setPaused(false);impulse.current=0
       const source=new Demo()
       Object.assign(engine,{source,samples:[source.step(s,at===0?kick:0)]})
